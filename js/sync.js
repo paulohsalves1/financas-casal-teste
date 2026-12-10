@@ -6,7 +6,7 @@ window.FinancasModules['sync'] = {
     // Firebase Config Embutido
                 firebaseUrl: 'https://financas-paulo-isabela-default-rtdb.firebaseio.com',
 
-    roomCode: '2325Ogros',
+    roomCode: '2325Ogros_TESTE',
 
     cloudConnected: false,
 
