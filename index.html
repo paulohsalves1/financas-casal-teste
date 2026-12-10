@@ -2,7 +2,7 @@
 <!--
 ================================================================================
 NOTA INVISÍVEL DE CONTROLE DE VERSÃO (INSTRUÇÃO PARA O ASSISTENTE / IA):
-Versão Atual: V3.44 - 01/12/2026 14:20
+Versão Atual: V3.55 - 09/12/2026 23:49
 REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
 1. Leia o número sequencial atual da versão acima (ex.: V3.37 -> próximo: V3.38).
 2. Incremente +1 no número sequencial (ex.: V3.37 -> V3.38, V3.52 -> V3.53).
@@ -23,7 +23,7 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Finanças Alves">
-    <title>Ambiente de Teste - Controle Financeiro - Família Alves</title>
+    <title>Controle Financeiro - Família Alves</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -50,84 +50,17 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
         })();
     </script>
 
-    <!-- PWA Dynamic Manifest & Icons -->
+    <!-- PWA Static Manifest, Icons & Service Worker (Compatível com TWA / APK) -->
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+    <link rel="apple-touch-icon" href="./icon-512.png">
+    <link rel="manifest" href="./manifest.webmanifest">
     <script>
-        (function setupPWA() {
-            try {
-                function createAppIcon(size) {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = size;
-                    canvas.height = size;
-                    const ctx = canvas.getContext('2d');
-                    const grad = ctx.createLinearGradient(0, 0, size, size);
-                    grad.addColorStop(0, '#8b5cf6');
-                    grad.addColorStop(1, '#5b21b6');
-                    ctx.fillStyle = grad;
-                    const r = size * 0.22;
-                    ctx.beginPath();
-                    ctx.moveTo(r, 0);
-                    ctx.lineTo(size - r, 0);
-                    ctx.quadraticCurveTo(size, 0, size, r);
-                    ctx.lineTo(size, size - r);
-                    ctx.quadraticCurveTo(size, size, size - r, size);
-                    ctx.lineTo(r, size);
-                    ctx.quadraticCurveTo(0, size, 0, size - r);
-                    ctx.lineTo(0, r);
-                    ctx.quadraticCurveTo(0, 0, r, 0);
-                    ctx.closePath();
-                    ctx.fill();
-
-                    ctx.fillStyle = '#ffffff';
-                    const barW = size * 0.11;
-                    const gap = size * 0.08;
-                    const startX = size * 0.26;
-                    const baseY = size * 0.74;
-                    ctx.fillRect(startX, baseY - size * 0.22, barW, size * 0.22);
-                    ctx.fillRect(startX + barW + gap, baseY - size * 0.36, barW, size * 0.36);
-                    ctx.fillRect(startX + (barW + gap) * 2, baseY - size * 0.48, barW, size * 0.48);
-                    return canvas.toDataURL('image/png');
-                }
-
-                const icon192 = createAppIcon(192);
-                const icon512 = createAppIcon(512);
-
-                const linkIcon = document.createElement('link');
-                linkIcon.rel = 'icon';
-                linkIcon.type = 'image/png';
-                linkIcon.href = icon192;
-                document.head.appendChild(linkIcon);
-
-                const appleIcon = document.createElement('link');
-                appleIcon.rel = 'apple-touch-icon';
-                appleIcon.href = icon192;
-                document.head.appendChild(appleIcon);
-
-                const manifest = {
-                    name: 'Controle Financeiro - Família Alves',
-                    short_name: 'Finanças Alves',
-                    description: 'Controle financeiro compartilhado Família Alves',
-                    start_url: './',
-                    display: 'standalone',
-                    background_color: '#121216',
-                    theme_color: '#121216',
-                    icons: [
-                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-                    ]
-                };
-                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-                const manifestLink = document.createElement('link');
-                manifestLink.rel = 'manifest';
-                manifestLink.href = URL.createObjectURL(blob);
-                document.head.appendChild(manifestLink);
-
-                if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-                    window.addEventListener('load', () => {
-                        navigator.serviceWorker.register('./sw.js').catch(() => {});
-                    });
-                }
-            } catch (e) {}
-        })();
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
     </script>
 
     <style>
@@ -144,8 +77,40 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row bg-[#121216] text-gray-100 pb-20 md:pb-0" x-data="financeApp()" x-init="initApp()">
+
+    <!-- ==================== TELA DE BLOQUEIO / LOGIN (E-MAIL E SENHA) ==================== -->
+    <div id="auth-lock-screen" style="position:fixed;inset:0;z-index:99999;background:#121216;color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+        <div style="width:100%;max-width:360px;background:#1a1a20;padding:30px 24px;border-radius:20px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.6);border:1px solid #2c2c35;">
+            <div style="width:48px;height:48px;margin:0 auto 14px;border-radius:14px;background:linear-gradient(135deg,#a855f7,#6b21a8);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h2 style="margin:0 0 4px;font-size:1.2rem;font-weight:700;text-align:center;color:#fff;">Controle Financeiro</h2>
+            <p style="margin:0 0 22px;font-size:0.82rem;color:#9ca3af;text-align:center;">Família Alves • Acesso restrito</p>
+
+            <form id="login-form" onsubmit="fazerLoginFirebase(event)" style="display:flex;flex-direction:column;gap:14px;">
+                <div>
+                    <label style="display:block;font-size:0.78rem;margin-bottom:5px;color:#d1d5db;">E-mail</label>
+                    <input type="email" id="login-email" required autocomplete="email" placeholder="seu@email.com"
+                        style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid #2c2c35;background:#121216;color:#fff;font-size:0.92rem;outline:none;">
+                </div>
+                <div>
+                    <label style="display:block;font-size:0.78rem;margin-bottom:5px;color:#d1d5db;">Senha</label>
+                    <input type="password" id="login-senha" required autocomplete="current-password" placeholder="••••••••"
+                        style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid #2c2c35;background:#121216;color:#fff;font-size:0.92rem;outline:none;">
+                </div>
+                <p id="login-erro" style="display:none;margin:0;padding:8px 10px;border-radius:10px;background:rgba(239,68,68,0.15);color:#f87171;font-size:0.8rem;text-align:center;"></p>
+                <button type="submit" id="btn-login-submit"
+                    style="margin-top:4px;padding:12px;border:none;border-radius:12px;background:#9333ea;color:#fff;font-weight:700;font-size:0.95rem;cursor:pointer;">
+                    Entrar
+                </button>
+            </form>
+        </div>
+    </div>
 
     <!-- ==================== SIDEBAR DESKTOP ==================== -->
     <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[#1a1a20] border-r border-[#2c2c35] z-30">
@@ -155,7 +120,7 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
                 <i class="fa-solid fa-chart-column text-white text-lg"></i>
             </div>
             <div>
-                <h1 class="font-bold text-base text-white leading-tight">Ambiente de teste</h1>
+                <h1 class="font-bold text-base text-white leading-tight">Controle Financeiro</h1>
                 <p class="text-xs text-purple-400 font-medium">Família Alves</p>
             </div>
         </div>
@@ -218,7 +183,7 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
                         <i class="fa-solid fa-chart-column text-white text-sm"></i>
                     </div>
                     <div>
-                        <h1 class="font-bold text-sm text-white leading-tight">Ambiente de Teste</h1>
+                        <h1 class="font-bold text-sm text-white leading-tight">Controle Financeiro</h1>
                         <p class="text-[11px] text-purple-400">Família Alves</p>
                     </div>
                 </div>
@@ -275,8 +240,12 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
                     </div>
                 </div>
 
-                <!-- Filtro Integrante Mobile + Status Sync -->
-                <div class="flex items-center gap-2 order-2 md:order-3">
+                <!-- Botão Modo Privacidade (Olho) + Filtro Integrante Mobile + Status Sync -->
+                <div class="flex items-center gap-1.5 md:gap-2 order-2 md:order-3">
+                    <button type="button" @click="toggleHideValues()" :title="hideValues ? 'Mostrar valores' : 'Ocultar valores'" :class="hideValues ? 'bg-purple-600/25 border-purple-500/50 text-purple-300' : 'bg-[#1e1e26] border-[#2c2c35] text-gray-300 hover:text-white'" class="w-8 h-8 md:w-auto md:px-2.5 md:py-1 rounded-full border flex items-center justify-center gap-1.5 transition shrink-0">
+                        <i class="fa-solid text-xs" :class="hideValues ? 'fa-eye-slash' : 'fa-eye'"></i>
+                        <span class="hidden md:inline text-[11px] font-medium" x-text="hideValues ? 'Mostrar' : 'Ocultar'"></span>
+                    </button>
                     <select x-show="activeTab !== 'settings'" x-model="selectedOwner" class="md:hidden bg-[#1e1e26] border border-[#2c2c35] rounded-full px-2.5 py-1 text-xs text-gray-200 focus:outline-none">
                         <option value="Todos">Todos</option>
                         <option value="Paulo">Paulo</option>
@@ -479,6 +448,79 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
                         </div>
                         <span class="text-[11px] text-cyan-300 font-semibold">Ver <i class="fa-solid fa-chevron-right text-[9px]"></i></span>
                     </div>
+                </div>
+
+                <!-- ==================== ETAPA 4: ACERTO DE CONTAS DO CASAL (PAULO × ISABELA) ==================== -->
+                <section x-show="!isAnnualView && coupleSettlement.hasData" class="bg-[#1a1a20] border border-purple-500/35 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-scale-balanced text-purple-400"></i>
+                                <span>Acerto de Contas do Casal (Paulo × Isabela)</span>
+                            </h3>
+                            <p class="text-[11px] text-gray-400 mt-0.5">
+                                Despesas compartilhadas (<strong>Casa</strong>) pagas por cada um no período selecionado
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-[#121216] p-1 rounded-xl border border-[#2c2c35]">
+                            <button type="button" @click="coupleSplitMode = 'equal'; saveAll()" :class="coupleSplitMode === 'equal' ? 'bg-purple-600 text-white font-bold' : 'text-gray-400 hover:text-white'" class="px-2.5 py-1 rounded-lg text-[11px] transition">
+                                50% / 50%
+                            </button>
+                            <button type="button" @click="coupleSplitMode = 'proportional'; saveAll()" :class="coupleSplitMode === 'proportional' ? 'bg-purple-600 text-white font-bold' : 'text-gray-400 hover:text-white'" class="px-2.5 py-1 rounded-lg text-[11px] transition">
+                                Proporcional à Renda
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="bg-[#121216] border border-[#2c2c35] rounded-xl p-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] text-gray-400">Paulo pagou (Casa)</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 font-semibold" x-text="'Cota: ' + coupleSettlement.pauloSharePct + '%'"></span>
+                            </div>
+                            <p class="text-base font-bold text-white mt-1" x-text="formatCurrency(coupleSettlement.pauloPaid)"></p>
+                            <p class="text-[10px] text-gray-500 mt-0.5" x-text="'Deveria arcar com ' + formatCurrency(coupleSettlement.pauloExpected)"></p>
+                        </div>
+
+                        <div class="bg-[#121216] border border-[#2c2c35] rounded-xl p-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] text-gray-400">Isabela pagou (Casa)</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-300 font-semibold" x-text="'Cota: ' + coupleSettlement.isabelaSharePct + '%'"></span>
+                            </div>
+                            <p class="text-base font-bold text-white mt-1" x-text="formatCurrency(coupleSettlement.isabelaPaid)"></p>
+                            <p class="text-[10px] text-gray-500 mt-0.5" x-text="'Deveria arcar com ' + formatCurrency(coupleSettlement.isabelaExpected)"></p>
+                        </div>
+
+                        <div class="bg-purple-950/30 border border-purple-500/40 rounded-xl p-3 flex flex-col justify-between">
+                            <div>
+                                <p class="text-[11px] text-purple-300 font-semibold">Resultado do Acerto</p>
+                                <p class="text-xs font-bold text-white mt-1 leading-snug" x-text="coupleSettlement.verdictText"></p>
+                            </div>
+                            <div class="mt-2 flex items-center justify-between gap-2">
+                                <span class="text-[10px] text-gray-400" x-text="'Total Casa: ' + formatCurrency(coupleSettlement.totalShared)"></span>
+                                <button x-show="coupleSettlement.transferAmount >= 0.5" type="button" @click="registerCoupleSettlement()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition shrink-0">
+                                    Quitar Acerto
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Barra Rápida: Fechamento Mensal Consolidado (Etapa 5) -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-[#1a1a20] border border-[#2c2c35] rounded-2xl px-4 py-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-invoice-dollar text-xs"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-white">Fechamento Mensal Consolidado</p>
+                            <p class="text-[11px] text-gray-400">Resumo pronto para compartilhar no WhatsApp ou salvar</p>
+                        </div>
+                    </div>
+                    <button type="button" @click="openMonthlyClosingModal()" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Gerar Fechamento do Mês</span>
+                    </button>
                 </div>
 
                 <!-- Gráficos de Categorias (Despesas e Receitas) -->
@@ -1152,6 +1194,43 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
                         </div>
                     </template>
                 </div>
+
+                <!-- ==================== ETAPA 5: REGRAS DE CATEGORIZAÇÃO AUTOMÁTICA ==================== -->
+                <div class="bg-[#1a1a20] border border-purple-500/35 rounded-2xl p-4 space-y-3 mt-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-robot text-purple-400"></i>
+                            <span>Regras de Categorização Automática (ao digitar)</span>
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-0.5">
+                            Sempre que a descrição do lançamento contiver a palavra-chave abaixo, a categoria será selecionada automaticamente.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="text" x-model="newAutoRuleKeyword" placeholder="Palavra-chave (ex: Roldão, Shell, Uber)" class="bg-[#121216] border border-[#2c2c35] rounded-xl px-3 py-2 text-xs text-white">
+                        <select x-model="newAutoRuleCategory" class="bg-[#121216] border border-[#2c2c35] rounded-xl px-3 py-2 text-xs text-white">
+                            <option value="">Selecione a categoria...</option>
+                            <template x-for="cat in allCategoryNames" :key="cat">
+                                <option :value="cat" x-text="cat"></option>
+                            </template>
+                        </select>
+                        <button type="button" @click="addAutoCategoryRule()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold">
+                            + Adicionar Regra
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <template x-for="rule in allAutoCategoryRules" :key="rule.keyword">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#121216] border border-[#2c2c35] text-xs">
+                                <strong class="text-purple-300" x-text="rule.keyword"></strong>
+                                <i class="fa-solid fa-arrow-right text-[10px] text-gray-500"></i>
+                                <span class="text-gray-200 font-medium" x-text="rule.category"></span>
+                                <button x-show="rule.isCustom" type="button" @click="removeAutoCategoryRule(rule.keyword)" class="ml-1 text-gray-500 hover:text-red-400">&times;</button>
+                            </span>
+                        </template>
+                    </div>
+                </div>
             </div>
 
             <!-- ==================== ABA 8: CONFIGURAÇÕES (COM ZOOM LOCAL!) ==================== -->
@@ -1221,6 +1300,50 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
                     </div>
                 </div>
                 <!-- Versão do Aplicativo -->
+                <!-- Notificações (Nativas no APK Android / Web Push no Navegador) -->
+                <div class="bg-[#1a1a20] border border-[#2c2c35] rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-bold text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-bell text-purple-400"></i>
+                                <span>Notificações & Lembretes no Celular</span>
+                            </p>
+                            <p class="text-[11px] text-gray-400 mt-0.5" x-text="pushStatus"></p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button x-show="nativeNotifEnabled" @click="testNativeNotification()" type="button" class="px-2.5 py-2 rounded-xl bg-[#252530] hover:bg-[#30303e] border border-[#2c2c35] text-gray-200 text-xs font-semibold">
+                                Testar
+                            </button>
+                            <button @click="enablePushNotifications()" type="button" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold">
+                                Ativar neste celular
+                            </button>
+                        </div>
+                    </div>
+
+                    <div x-show="isCapacitorNative || nativeNotifEnabled" class="pt-2 border-t border-[#2c2c35] flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-semibold text-gray-200">Horário diário dos avisos de vencimento</p>
+                            <p class="text-[10px] text-gray-400">Dispara no Android mesmo com o aplicativo fechado</p>
+                        </div>
+                        <input type="time" x-model="notifTime" @change="updateNotifTime()" class="bg-[#121216] border border-[#2c2c35] rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500">
+                    </div>
+                </div>
+                <!-- Conta Autenticada / Sair -->
+                <div class="bg-[#1a1a20] border border-[#2c2c35] rounded-2xl p-4 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-600/20 text-emerald-400 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-user-shield text-xs"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-white">Conta Conectada</p>
+                            <p id="logged-user-email" class="text-[11px] text-gray-400 truncate">Autenticado via Firebase</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="sairDoApp()" class="px-3.5 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 text-xs font-semibold shrink-0">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i> Sair
+                    </button>
+                </div>
+
                 <div class="bg-[#1a1a20] border border-[#2c2c35] rounded-2xl p-4 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5">
                         <div class="w-8 h-8 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center shrink-0">
@@ -1342,7 +1465,11 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
                     <label class="text-[11px] text-gray-400">Descrição</label>
                     <button type="button" @click="saveAsFavorite()" class="text-[11px] text-purple-400 hover:underline">+ Salvar favorito</button>
                 </div>
-                <input type="text" x-model="form.description" placeholder="Ex: Supermercado, Salário..." class="w-full bg-[#121216] border border-[#2c2c35] rounded-xl px-3.5 py-2.5 text-sm text-white">
+                <input type="text" x-model="form.description" @input="onDescriptionInputAutoCategorize()" placeholder="Ex: Supermercado, Salário, Posto..." class="w-full bg-[#121216] border border-[#2c2c35] rounded-xl px-3.5 py-2.5 text-sm text-white">
+                <p x-show="autoCategorizedNotice" x-cloak class="text-[11px] text-purple-300 mt-1 flex items-center gap-1">
+                    <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+                    <span x-text="autoCategorizedNotice"></span>
+                </p>
             </div>
 
             <!-- Data e Categoria -->
@@ -1364,11 +1491,11 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
             <!-- Responsável e Status -->
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-[11px] text-gray-400 mb-1">Responsável</label>
+                    <label class="block text-[11px] text-gray-400 mb-1">Responsável / Divisão</label>
                     <select x-model="form.owner" class="w-full bg-[#121216] border border-[#2c2c35] rounded-xl px-3 py-2 text-xs text-white">
                         <option value="Casa">Casa (Compartilhado)</option>
-                        <option value="Paulo">Paulo</option>
-                        <option value="Isabela">Isabela</option>
+                        <option value="Paulo">Paulo (Individual)</option>
+                        <option value="Isabela">Isabela (Individual)</option>
                     </select>
                 </div>
                 <div>
@@ -1378,6 +1505,19 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
                         <option value="pending">Pendente</option>
                     </select>
                 </div>
+            </div>
+
+            <!-- Quem pagou a despesa compartilhada (Etapa 4: Acerto do Casal) -->
+            <div x-show="form.type === 'expense' && form.owner === 'Casa'" class="bg-purple-950/25 border border-purple-500/35 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+                <label class="text-xs text-purple-200 font-medium flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-check text-purple-400"></i>
+                    <span>Quem pagou esta conta da Casa?</span>
+                </label>
+                <select x-model="form.paidBy" class="bg-[#121216] border border-[#2c2c35] rounded-lg px-2.5 py-1.5 text-xs text-white font-semibold">
+                    <option value="">Detectar pelo cartão / 50-50</option>
+                    <option value="Paulo">Paulo</option>
+                    <option value="Isabela">Isabela</option>
+                </select>
             </div>
 
             <!-- Opção Despesa Fixa Essencial (se Despesa fora do cartão) -->
@@ -1449,19 +1589,46 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
             </div>
 
             <!-- Recorrência (Novo Lançamento) -->
-            <div x-show="!editingTx && !form.isCreditCard" class="grid grid-cols-2 gap-2">
-                <div>
-                    <label class="block text-[11px] text-gray-400 mb-1">Repetir</label>
-                    <select x-model="form.recurrence" class="w-full bg-[#121216] border border-[#2c2c35] rounded-xl px-3 py-2 text-xs text-white">
-                        <option value="none">Não repetir</option>
-                        <option value="monthly">Mensal</option>
-                        <option value="weekly">Semanal</option>
-                        <option value="daily">Diária</option>
-                    </select>
+            <div x-show="!editingTx && !form.isCreditCard" class="bg-[#121216] border border-[#2c2c35] rounded-xl p-3 space-y-2.5">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Repetir</label>
+                        <select x-model="form.recurrence" class="w-full bg-[#1a1a20] border border-[#2c2c35] rounded-xl px-3 py-2 text-xs text-white">
+                            <option value="none">Não repetir</option>
+                            <option value="monthly">Mensal</option>
+                            <option value="weekly">Semanal</option>
+                            <option value="daily">Diária</option>
+                        </select>
+                    </div>
+                    <div x-show="form.recurrence !== 'none'">
+                        <label class="block text-[11px] text-gray-400 mb-1">Duração</label>
+                        <select x-model="form.recurrenceEndMode" class="w-full bg-[#1a1a20] border border-[#2c2c35] rounded-xl px-3 py-2 text-xs text-white">
+                            <option value="indefinite">Sem fim (Contínuo)</option>
+                            <option value="count">Por quantidade</option>
+                            <option value="untilDate">Até data final</option>
+                        </select>
+                    </div>
                 </div>
-                <div x-show="form.recurrence !== 'none'">
-                    <label class="block text-[11px] text-gray-400 mb-1">Quantidade</label>
-                    <input type="number" min="2" max="60" x-model.number="form.repeatCount" class="w-full bg-[#121216] border border-[#2c2c35] rounded-xl px-3 py-2 text-xs text-white">
+
+                <div x-show="form.recurrence !== 'none' && form.recurrenceEndMode === 'count'" class="grid grid-cols-2 gap-2 items-center">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Quantidade de vezes</label>
+                        <input type="number" min="2" max="120" x-model.number="form.repeatCount" class="w-full bg-[#1a1a20] border border-[#2c2c35] rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                    <p class="text-[11px] text-gray-400 pt-4">Gera exatamente o número de ocorrências informado.</p>
+                </div>
+
+                <div x-show="form.recurrence !== 'none' && form.recurrenceEndMode === 'untilDate'" class="grid grid-cols-2 gap-2 items-center">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Data de término</label>
+                        <input type="date" x-model="form.recurrenceEndDate" :min="form.date" class="w-full bg-[#1a1a20] border border-[#2c2c35] rounded-xl px-3 py-2 text-xs text-white">
+                    </div>
+                    <p class="text-[11px] text-cyan-300 pt-4" x-text="recurrencePreviewSummary"></p>
+                </div>
+
+                <div x-show="form.recurrence !== 'none' && form.recurrenceEndMode === 'indefinite'" class="flex items-center gap-2 text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-2.5 py-2">
+                    <i class="fa-solid fa-infinity shrink-0"></i>
+                    <span>Lançamento contínuo (ideal para Salário): mantém automaticamente os próximos meses projetados sem exigir quantidade final.</span>
                 </div>
             </div>
 
@@ -1742,6 +1909,68 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
         </div>
     </div>
 
+    <!-- ==================== MODAL: FECHAMENTO MENSAL CONSOLIDADO (ETAPA 5) ==================== -->
+    <div x-show="monthlyClosingModal.open" x-cloak class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div @click.away="monthlyClosingModal.open = false" class="bg-[#1a1a20] border border-[#2c2c35] w-full max-w-lg rounded-2xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-file-invoice-dollar text-cyan-400"></i>
+                    <span x-text="'Fechamento Consolidado — ' + formattedSelectedMonth"></span>
+                </h3>
+                <button @click="monthlyClosingModal.open = false" class="w-8 h-8 rounded-full bg-[#252530] text-gray-400 hover:text-white">&times;</button>
+            </div>
+
+            <!-- Resumo Visual -->
+            <div class="grid grid-cols-3 gap-2">
+                <div class="bg-[#121216] border border-[#2c2c35] rounded-xl p-2.5">
+                    <p class="text-[10px] text-gray-400">Receitas</p>
+                    <p class="text-xs font-bold text-emerald-400 mt-0.5" x-text="formatCurrency(metrics.totalReceitas)"></p>
+                </div>
+                <div class="bg-[#121216] border border-[#2c2c35] rounded-xl p-2.5">
+                    <p class="text-[10px] text-gray-400">Despesas</p>
+                    <p class="text-xs font-bold text-red-400 mt-0.5" x-text="formatCurrency(metrics.totalDespesas)"></p>
+                </div>
+                <div class="bg-[#121216] border border-[#2c2c35] rounded-xl p-2.5">
+                    <p class="text-[10px] text-gray-400">Balanço Mês</p>
+                    <p class="text-xs font-bold mt-0.5" :class="(metrics.totalReceitas - metrics.totalDespesas) >= 0 ? 'text-cyan-400' : 'text-red-400'" x-text="formatCurrency(metrics.totalReceitas - metrics.totalDespesas)"></p>
+                </div>
+            </div>
+
+            <!-- Status das Metas -->
+            <div x-show="categoryBudgetsStatus.length > 0" class="bg-[#121216] border border-[#2c2c35] rounded-xl p-3 space-y-1.5">
+                <p class="text-xs font-bold text-white">Desempenho nas Metas por Categoria</p>
+                <template x-for="b in categoryBudgetsStatus" :key="b.category">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-gray-300" x-text="b.category"></span>
+                        <span :class="b.percent > 100 ? 'text-red-400 font-bold' : 'text-emerald-400 font-semibold'"
+                              x-text="(b.percent > 100 ? 'Estourou (' : 'Dentro (') + b.percent + '% • ' + formatCurrency(b.spent) + ')'"></span>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Acerto do Casal no Fechamento -->
+            <div x-show="coupleSettlement.hasData" class="bg-purple-950/25 border border-purple-500/35 rounded-xl p-3 text-xs space-y-1">
+                <p class="font-bold text-purple-200">Acerto de Contas do Casal</p>
+                <p class="text-gray-300" x-text="'Paulo pagou ' + formatCurrency(coupleSettlement.pauloPaid) + ' • Isabela pagou ' + formatCurrency(coupleSettlement.isabelaPaid)"></p>
+                <p class="font-bold text-white" x-text="coupleSettlement.verdictText"></p>
+            </div>
+
+            <!-- Texto Pronto para WhatsApp -->
+            <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Resumo formatado para copiar / enviar no WhatsApp:</label>
+                <textarea readonly rows="7" x-model="monthlyClosingModal.summaryText" class="w-full bg-[#121216] border border-[#2c2c35] rounded-xl p-3 text-[11px] text-gray-200 font-mono leading-relaxed"></textarea>
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" @click="monthlyClosingModal.open = false" class="px-4 py-2 rounded-xl bg-[#252530] text-xs text-gray-300">Fechar</button>
+                <button type="button" @click="copyMonthlyClosingText()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center gap-1.5">
+                    <i class="fa-solid" :class="monthlyClosingModal.copied ? 'fa-check' : 'fa-copy'"></i>
+                    <span x-text="monthlyClosingModal.copied ? 'Copiado!' : 'Copiar para WhatsApp'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL: CONFIRMAÇÃO DE EXCLUSÃO ==================== -->
     <div x-show="deleteModal.open" x-cloak class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
         <div @click.away="deleteModal.open = false" class="bg-[#1a1a20] border border-[#2c2c35] w-full max-w-sm rounded-2xl p-5 space-y-3">
@@ -1759,1808 +1988,19 @@ REGRA OBRIGATÓRIA EM TODA ALTERAÇÃO SOLICITADA PELO USUÁRIO:
         </div>
     </div>
 
-    <!-- ==================== LÓGICA ALPINE.JS ==================== -->
-    <script>
-        function financeApp() {
-            return {
-                appVersion: 'V3.44 - 01/12/2026 14:20',
-                activeTab: 'dashboard',
-                reportSubTab: 'categories',
-                selectedOwner: 'Todos',
-                selectedYear: new Date().getFullYear(),
-                selectedMonth: new Date().getMonth(),
-                isAnnualView: false,
-                monthPickerOpen: false,
-                mobileMoreOpen: false,
-                showDashExpenseList: false,
-                showDashIncomeList: false,
-
-                // Configuração de Zoom Local (somente neste aparelho)
-                localZoom: parseInt(localStorage.getItem('financas_alves_local_zoom') || '100', 10),
-
-                // Firebase Config Embutido
-                firebaseUrl: 'https://financas-paulo-isabela-default-rtdb.firebaseio.com',
-                roomCode: '2325Ogros_TESTE',
-                cloudConnected: false,
-                syncStatusText: 'Sincronizando...',
-                lastUpdatedAt: parseInt(localStorage.getItem('financas_alves_updated_at') || '0', 10),
-
-                // Dados Principais
-                transactions: [],
-                cards: [],
-                savingsAccounts: [],
-                customCategories: [],
-                globalBudgetLimit: 0,
-                globalBudgetInput: 0,
-                categoryBudgets: {},
-                quickFavorites: [],
-
-                // Filtros Transações
-                searchQuery: '',
-                filterType: 'all',
-                filterCategory: '',
-                filterCardId: '',
-                selectedTxIds: [],
-
-                // Modais & Formulários
-                isModalOpen: false,
-                editingTx: null,
-                editScope: 'single',
-                showCalcPad: false,
-                form: {
-                    type: 'expense', amountExpr: '', description: '', date: '',
-                    category: 'Alimentação', owner: 'Casa', status: 'completed',
-                    isCreditCard: false, cardId: '', installments: 1,
-                    fromAccount: 'Carteira', toAccount: '',
-                    recurrence: 'none', repeatCount: 2
-                },
-
-                cardModalOpen: false,
-                cardForm: { id: '', name: '', bank: 'nubank', owner: 'Paulo', limit: 0, closingDay: 3, dueDay: 10 },
-
-                accountModalOpen: false,
-                accountForm: { name: '', bank: 'nubank', owner: 'Casa', initialBalance: 0, goal: 0 },
-
-                initialCloudSynced: false,
-                yieldModal: { open: false, mode: 'balance', account: null, currentBalance: 0, newBalance: 0, yieldAmount: 0 },
-                payInvoiceModal: { open: false, card: null, amount: 0, count: 0, dueDate: '', paymentDate: '', moveItemsToPaymentDate: true },
-                categoryModal: { open: false, originalName: '', name: '', color: '#8b5cf6', icon: 'fa-tag' },
-                cardImportModal: { open: false, card: null, rawText: '', items: [] },
-                mobillsImportModalOpen: false,
-                importReplaceAll: false,
-                mobillsParsedItems: [],
-                dueModal: { open: false, title: '', items: [] },
-                deleteModal: { open: false, title: '', message: '', hasSeries: false, targetTx: null, isBulk: false },
-
-                simScenario: { mode: 'expense', label: '', amount: 0, installments: 1, startOffset: 0 },
-                newBudgetCat: '',
-                newBudgetLimit: '',
-
-                monthShortNames: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
-                banksCatalog: {
-                    nubank: { name: 'Nubank', short: 'NU', color: '#820ad1' },
-                    itau: { name: 'Itaú', short: 'IT', color: '#ec7000' },
-                    inter: { name: 'Inter', short: 'IN', color: '#ff7a00' },
-                    bradesco: { name: 'Bradesco', short: 'BR', color: '#cc092f' },
-                    santander: { name: 'Santander', short: 'SA', color: '#ec0000' },
-                    bb: { name: 'Banco do Brasil', short: 'BB', color: '#003da5' },
-                    caixa: { name: 'Caixa', short: 'CX', color: '#005ca9' },
-                    c6: { name: 'C6 Bank', short: 'C6', color: '#242424' },
-                    xp: { name: 'XP', short: 'XP', color: '#111111' },
-                    mercadopago: { name: 'Mercado Pago', short: 'MP', color: '#009ee3' },
-                    picpay: { name: 'PicPay', short: 'PP', color: '#11c76f' },
-                    outro: { name: 'Outro', short: 'OT', color: '#4b5563' }
-                },
-                iconOptions: [
-                    'fa-house', 'fa-utensils', 'fa-cart-shopping', 'fa-gas-pump', 'fa-car', 'fa-graduation-cap',
-                    'fa-heart-pulse', 'fa-bag-shopping', 'fa-tv', 'fa-gamepad', 'fa-money-bill-wave', 'fa-coins',
-                    'fa-paw', 'fa-plane', 'fa-bolt', 'fa-wifi', 'fa-shirt', 'fa-dumbbell', 'fa-gift', 'fa-tag'
-                ],
-                defaultCategories: [
-                    { name: 'Casa', color: '#38bdf8', icon: 'fa-house' },
-                    { name: 'Alimentação', color: '#f97316', icon: 'fa-utensils' },
-                    { name: 'Mercado', color: '#fb923c', icon: 'fa-cart-shopping' },
-                    { name: 'Abastecimento', color: '#eab308', icon: 'fa-gas-pump' },
-                    { name: 'Transporte', color: '#3b82f6', icon: 'fa-car' },
-                    { name: 'Educação', color: '#a855f7', icon: 'fa-graduation-cap' },
-                    { name: 'Saúde', color: '#ef4444', icon: 'fa-heart-pulse' },
-                    { name: 'Compras', color: '#ec4899', icon: 'fa-bag-shopping' },
-                    { name: 'Assinatura', color: '#8b5cf6', icon: 'fa-tv' },
-                    { name: 'Lazer', color: '#14b8a6', icon: 'fa-gamepad' },
-                    { name: 'Salário', color: '#10b981', icon: 'fa-money-bill-wave' },
-                    { name: 'Renda extra', color: '#34d399', icon: 'fa-coins' },
-                    { name: 'Outros', color: '#6b7280', icon: 'fa-tag' }
-                ],
-
-                dashExpChart: null,
-                dashIncChart: null,
-
-                initApp() {
-                    this.setLocalZoom(this.localZoom, false);
-                    this.loadLocalData();
-                    this.initOfflineSyncQueue();
-                    this.initCloudSync();
-                    this.$watch('activeTab', () => this.$nextTick(() => this.renderCharts()));
-                    this.$watch('selectedMonth', () => this.$nextTick(() => this.renderCharts()));
-                    this.$watch('selectedYear', () => this.$nextTick(() => this.renderCharts()));
-                    this.$watch('isAnnualView', () => this.$nextTick(() => this.renderCharts()));
-                    this.$watch('selectedOwner', () => this.$nextTick(() => this.renderCharts()));
-                    this.$nextTick(() => this.renderCharts());
-                },
-
-                // Ajuste de Escala Local (exclusivo do aparelho atual)
-                setLocalZoom(val, persist = true) {
-                    const clamped = Math.max(75, Math.min(115, Number(val) || 100));
-                    this.localZoom = clamped;
-                    document.documentElement.style.fontSize = clamped + '%';
-                    if (persist) {
-                        localStorage.setItem('financas_alves_local_zoom', String(clamped));
-                    }
-                },
-
-                loadLocalData() {
-                    try {
-                        this.transactions = JSON.parse(localStorage.getItem('financas_alves_tx') || '[]');
-                        this.cards = JSON.parse(localStorage.getItem('financas_alves_cards') || '[]');
-                        this.savingsAccounts = JSON.parse(localStorage.getItem('financas_alves_accounts') || '[]');
-                        this.customCategories = JSON.parse(localStorage.getItem('financas_alves_categories') || '[]');
-                        this.globalBudgetLimit = parseFloat(localStorage.getItem('financas_alves_global_budget') || '0');
-                        this.globalBudgetInput = this.globalBudgetLimit;
-                        this.categoryBudgets = JSON.parse(localStorage.getItem('financas_alves_cat_budgets') || '{}');
-                        this.quickFavorites = JSON.parse(localStorage.getItem('financas_alves_favorites') || '[]');
-                    } catch (e) {}
-                },
-
-                saveAll(pushCloud = true) {
-                    localStorage.setItem('financas_alves_tx', JSON.stringify(this.transactions));
-                    localStorage.setItem('financas_alves_cards', JSON.stringify(this.cards));
-                    localStorage.setItem('financas_alves_accounts', JSON.stringify(this.savingsAccounts));
-                    localStorage.setItem('financas_alves_categories', JSON.stringify(this.customCategories));
-                    localStorage.setItem('financas_alves_global_budget', String(this.globalBudgetLimit));
-                    localStorage.setItem('financas_alves_cat_budgets', JSON.stringify(this.categoryBudgets));
-                    localStorage.setItem('financas_alves_favorites', JSON.stringify(this.quickFavorites));
-                    if (pushCloud) {
-                        this.lastUpdatedAt = Date.now();
-                        localStorage.setItem('financas_alves_updated_at', String(this.lastUpdatedAt));
-                        this.pushToCloud();
-                    }
-                    this.$nextTick(() => this.renderCharts());
-                },
-
-                // --- FILA DE SINCRONIZAÇÃO OFFLINE AO RECONECTAR ---
-                SYNC_QUEUE_KEY: 'financas_alves_sync_queue_v1',
-                isOnline: navigator.onLine,
-                pendingSyncCount: 0,
-                isFlushingQueue: false,
-
-                initOfflineSyncQueue() {
-                    this.isOnline = navigator.onLine;
-                    this.updateQueueCount();
-
-                    window.addEventListener('online', () => {
-                        this.isOnline = true;
-                        this.syncStatusText = 'Reconectado — enviando fila...';
-                        this.flushSyncQueue();
-                    });
-
-                    window.addEventListener('offline', () => {
-                        this.isOnline = false;
-                        this.cloudConnected = false;
-                        this.syncStatusText = 'Offline — alterações salvas na fila';
-                    });
-
-                    document.addEventListener('visibilitychange', () => {
-                        if (document.visibilityState === 'visible' && navigator.onLine) {
-                            this.isOnline = true;
-                            this.flushSyncQueue();
-                        }
-                    });
-
-                    if (this.isOnline && this.pendingSyncCount > 0) {
-                        this.flushSyncQueue();
-                    }
-                },
-
-                getSyncQueue() {
-                    try {
-                        const raw = localStorage.getItem(this.SYNC_QUEUE_KEY);
-                        const parsed = raw ? JSON.parse(raw) : [];
-                        return Array.isArray(parsed) ? parsed : [];
-                    } catch (e) {
-                        return [];
-                    }
-                },
-
-                saveSyncQueue(queue) {
-                    localStorage.setItem(this.SYNC_QUEUE_KEY, JSON.stringify(queue));
-                    this.updateQueueCount();
-                },
-
-                updateQueueCount() {
-                    this.pendingSyncCount = this.getSyncQueue().length;
-                },
-
-                buildCloudPayload(overridePayload = null) {
-                    const updatedAt = Number(overridePayload?.updatedAt || this.lastUpdatedAt || Date.now());
-                    return {
-                        items: Array.isArray(overridePayload?.items) ? overridePayload.items : (this.transactions || []),
-                        cards: Array.isArray(overridePayload?.cards) ? overridePayload.cards : (this.cards || []),
-                        accounts: Array.isArray(overridePayload?.accounts) ? overridePayload.accounts : (this.savingsAccounts || []),
-                        categories: Array.isArray(overridePayload?.categories) ? overridePayload.categories : (this.customCategories || []),
-                        globalBudget: overridePayload?.globalBudget !== undefined ? Number(overridePayload.globalBudget) : (Number(this.globalBudgetLimit) || 0),
-                        categoryBudgets: overridePayload?.categoryBudgets || this.categoryBudgets || {},
-                        favorites: Array.isArray(overridePayload?.favorites) ? overridePayload.favorites : (this.quickFavorites || []),
-                        updatedAt
-                    };
-                },
-
-                enqueueCloudSync(payload = null) {
-                    const normalized = this.buildCloudPayload(payload);
-                    const queue = this.getSyncQueue();
-                    queue.push({
-                        id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-                        queuedAt: Date.now(),
-                        payload: normalized
-                    });
-                    this.saveSyncQueue(queue);
-                    this.cloudConnected = false;
-                    this.syncStatusText = `Offline — ${this.pendingSyncCount} alteração(ões) na fila`;
-                },
-
-                async sendPayloadToFirebase(payload) {
-                    const baseUrl = String(this.firebaseUrl || '').replace(/\/+$/, '');
-                    const endpoint = `${baseUrl}/rooms/${encodeURIComponent(this.roomCode)}.json`;
-                    const normalized = this.buildCloudPayload(payload);
-
-                    const res = await fetch(endpoint, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(normalized)
-                    });
-                    if (!res.ok) {
-                        throw new Error(`HTTP ${res.status}`);
-                    }
-                    return true;
-                },
-
-                async flushSyncQueue() {
-                    if (this.isFlushingQueue || !navigator.onLine) return;
-                    const queue = this.getSyncQueue();
-                    if (!queue.length) {
-                        this.updateQueueCount();
-                        return;
-                    }
-
-                    this.isFlushingQueue = true;
-                    try {
-                        const latestEntry = queue[queue.length - 1];
-                        const localTs = Number(localStorage.getItem('financas_alves_updated_at') || this.lastUpdatedAt || 0);
-                        const candidate = this.buildCloudPayload(latestEntry.payload);
-                        const payloadToSend = localTs > (candidate.updatedAt || 0)
-                            ? this.buildCloudPayload({ updatedAt: localTs })
-                            : candidate;
-
-                        await this.sendPayloadToFirebase(payloadToSend);
-                        this.saveSyncQueue([]);
-                        this.isOnline = true;
-                        this.cloudConnected = true;
-                        this.initialCloudSynced = true;
-                        this.syncStatusText = 'Sincronizado com Firebase';
-                    } catch (e) {
-                        this.isOnline = false;
-                        this.cloudConnected = false;
-                        this.syncStatusText = `Aguardando rede (${this.pendingSyncCount} na fila)`;
-                    } finally {
-                        this.isFlushingQueue = false;
-                        this.updateQueueCount();
-                    }
-                },
-
-                async initCloudSync() {
-                    await this.pullFromCloud();
-                    setInterval(() => this.pullFromCloud(), 10000);
-                },
-
-                async pushToCloud(forceOverride = false) {
-                    const payload = this.buildCloudPayload();
-
-                    if (!navigator.onLine) {
-                        this.isOnline = false;
-                        this.enqueueCloudSync(payload);
-                        return;
-                    }
-
-                    if (!this.initialCloudSynced && !forceOverride) {
-                        await this.pullFromCloud();
-                    }
-
-                    try {
-                        await this.sendPayloadToFirebase(payload);
-                        this.isOnline = true;
-                        this.cloudConnected = true;
-                        this.initialCloudSynced = true;
-                        this.syncStatusText = 'Sincronizado com Firebase';
-                        if (this.pendingSyncCount > 0) {
-                            await this.flushSyncQueue();
-                        }
-                    } catch (e) {
-                        this.isOnline = false;
-                        this.enqueueCloudSync(payload);
-                    }
-                },
-
-                async pullFromCloud() {
-                    if (!navigator.onLine) {
-                        this.isOnline = false;
-                        this.cloudConnected = false;
-                        return;
-                    }
-                    if (this.pendingSyncCount > 0) {
-                        await this.flushSyncQueue();
-                    }
-                    try {
-                        const baseUrl = String(this.firebaseUrl || '').replace(/\/+$/, '');
-                        const res = await fetch(`${baseUrl}/rooms/${encodeURIComponent(this.roomCode)}.json`);
-                        if (!res.ok) return;
-                        const data = await res.json();
-                        this.isOnline = true;
-                        this.cloudConnected = true;
-                        this.initialCloudSynced = true;
-                        this.syncStatusText = 'Sincronizado com Firebase';
-                        if (data && (data.updatedAt || 0) > this.lastUpdatedAt) {
-                            this.transactions = Array.isArray(data.items) ? data.items : [];
-                            this.cards = Array.isArray(data.cards) ? data.cards : [];
-                            this.savingsAccounts = Array.isArray(data.accounts) ? data.accounts : [];
-                            this.customCategories = Array.isArray(data.categories) ? data.categories : [];
-                            this.globalBudgetLimit = Number(data.globalBudget || 0);
-                            this.globalBudgetInput = this.globalBudgetLimit;
-                            this.categoryBudgets = data.categoryBudgets || {};
-                            this.quickFavorites = Array.isArray(data.favorites) ? data.favorites : [];
-                            this.lastUpdatedAt = data.updatedAt;
-                            localStorage.setItem('financas_alves_updated_at', String(this.lastUpdatedAt));
-                            this.saveAll(false);
-                        }
-                    } catch (e) {
-                        this.cloudConnected = false;
-                    }
-                },
-
-                forceCloudSync() {
-                    if (!navigator.onLine) {
-                        this.isOnline = false;
-                        this.syncStatusText = `Offline (${this.pendingSyncCount} na fila)`;
-                        return;
-                    }
-                    this.flushSyncQueue()
-                        .then(() => this.pullFromCloud())
-                        .then(() => this.pushToCloud(true));
-                },
-
-                get tabTitle() {
-                    const map = {
-                        dashboard: 'Visão Geral',
-                        transactions: 'Transações',
-                        cards: 'Cartões de Crédito',
-                        accounts: 'Contas & Reservas',
-                        planning: 'Planejamento & Metas',
-                        reports: 'Relatórios & Previsões',
-                        categories: 'Categorias',
-                        settings: 'Configurações'
-                    };
-                    return map[this.activeTab] || 'Controle Financeiro';
-                },
-
-                get formattedSelectedMonth() {
-                    if (this.isAnnualView) return `Ano ${this.selectedYear}`;
-                    return `${this.monthShortNames[this.selectedMonth]} ${this.selectedYear}`;
-                },
-
-                prevMonth() {
-                    if (this.isAnnualView) { this.selectedYear--; return; }
-                    if (this.selectedMonth === 0) { this.selectedMonth = 11; this.selectedYear--; }
-                    else { this.selectedMonth--; }
-                },
-
-                nextMonth() {
-                    if (this.isAnnualView) { this.selectedYear++; return; }
-                    if (this.selectedMonth === 11) { this.selectedMonth = 0; this.selectedYear++; }
-                    else { this.selectedMonth++; }
-                },
-
-                goToToday() {
-                    const now = new Date();
-                    this.selectedYear = now.getFullYear();
-                    this.selectedMonth = now.getMonth();
-                    this.isAnnualView = false;
-                },
-
-                toggleAnnualView() {
-                    this.isAnnualView = !this.isAnnualView;
-                },
-
-                monthHasData(y, m) {
-                    const prefix = `${y}-${String(m + 1).padStart(2, '0')}`;
-                    return this.transactions.some(t => t.date && t.date.startsWith(prefix));
-                },
-
-                switchTab(tab) {
-                    this.activeTab = tab;
-                    if (tab === 'transactions') {
-                        this.filterType = 'all';
-                        this.filterCategory = '';
-                        this.filterCardId = '';
-                        this.searchQuery = '';
-                        this.selectedTxIds = [];
-                    }
-                },
-
-                navigateToFilteredTransactions(type) {
-                    this.activeTab = 'transactions';
-                    this.filterType = type;
-                    this.filterCategory = '';
-                    this.filterCardId = '';
-                    this.searchQuery = '';
-                },
-
-                navigateToCategoryTransactions(type, categoryName) {
-                    this.activeTab = 'transactions';
-                    this.filterType = type;
-                    this.filterCategory = categoryName;
-                    this.filterCardId = '';
-                    this.searchQuery = '';
-                },
-
-                navigateToCardTransactions(cardId) {
-                    this.activeTab = 'transactions';
-                    this.filterType = 'all';
-                    this.filterCategory = '';
-                    this.filterCardId = cardId;
-                    this.searchQuery = '';
-                },
-
-                get basePeriodTransactions() {
-                    const prefix = this.isAnnualView
-                        ? `${this.selectedYear}-`
-                        : `${this.selectedYear}-${String(this.selectedMonth + 1).padStart(2, '0')}`;
-                    return this.transactions.filter(t => {
-                        if (!t.date || !t.date.startsWith(prefix)) return false;
-                        if (this.selectedOwner !== 'Todos' && t.owner !== this.selectedOwner && t.owner !== 'Casa') return false;
-                        return true;
-                    });
-                },
-
-                get priorAccumulatedBalances() {
-                    const cutoff = this.isAnnualView
-                        ? `${this.selectedYear}-01-01`
-                        : `${this.selectedYear}-${String(this.selectedMonth + 1).padStart(2, '0')}-01`;
-                    let priorCompleted = 0;
-                    let priorProjected = 0;
-                    this.transactions.forEach(t => {
-                        if (!t.date || t.date >= cutoff) return;
-                        if (this.selectedOwner !== 'Todos' && t.owner !== this.selectedOwner && t.owner !== 'Casa') return;
-                        const amt = Number(t.amount) || 0;
-                        let delta = 0;
-                        if (t.type === 'income') delta = amt;
-                        else if (t.type === 'expense') delta = -amt;
-                        else if (t.type === 'transfer') {
-                            if (t.fromAccount === 'Carteira') delta = -amt;
-                            else if (t.toAccount === 'Carteira') delta = amt;
-                        }
-                        priorProjected += delta;
-                        if (t.status === 'completed') priorCompleted += delta;
-                    });
-                    return { priorCompleted, priorProjected };
-                },
-
-                get metrics() {
-                    const prior = this.priorAccumulatedBalances;
-                    let incTotal = 0, incComp = 0, expTotal = 0, expComp = 0, cardTotal = 0;
-                    let transComp = 0, transAll = 0;
-
-                    this.basePeriodTransactions.forEach(t => {
-                        const amt = Number(t.amount) || 0;
-                        if (t.type === 'income') {
-                            incTotal += amt;
-                            if (t.status === 'completed') incComp += amt;
-                        } else if (t.type === 'expense') {
-                            expTotal += amt;
-                            if (t.status === 'completed') expComp += amt;
-                            if (t.cardId) cardTotal += amt;
-                        } else if (t.type === 'transfer') {
-                            let d = 0;
-                            if (t.fromAccount === 'Carteira') d = -amt;
-                            else if (t.toAccount === 'Carteira') d = amt;
-                            transAll += d;
-                            if (t.status === 'completed') transComp += d;
-                        }
-                    });
-
-                    const totalLimiteDisponivel = this.filteredCardsSummary.reduce((acc, c) => acc + c.projectedAvailable, 0);
-
-                    return {
-                        saldoAtual: prior.priorCompleted + (incComp - expComp + transComp),
-                        saldoPrevistoMes: prior.priorProjected + (incTotal - expTotal + transAll),
-                        totalReceitas: incTotal,
-                        receitasRecebidas: incComp,
-                        totalDespesas: expTotal,
-                        despesasPagas: expComp,
-                        totalCartoes: cardTotal,
-                        totalLimiteDisponivel
-                    };
-                },
-
-                get monthFilteredTransactions() {
-                    return this.basePeriodTransactions.filter(t => {
-                        if (this.filterType === 'pending' && t.status === 'completed') return false;
-                        if (this.filterType === 'income' && t.type !== 'income') return false;
-                        if (this.filterType === 'expense' && t.type !== 'expense') return false;
-                        if (this.filterType === 'transfer' && t.type !== 'transfer') return false;
-                        if (this.filterCategory && t.category !== this.filterCategory) return false;
-                        if (this.filterCardId && t.cardId !== this.filterCardId) return false;
-                        if (this.searchQuery.trim()) {
-                            const q = this.searchQuery.toLowerCase();
-                            const cardName = t.cardId ? this.getCardName(t.cardId).toLowerCase() : '';
-                            const match = (t.description || '').toLowerCase().includes(q) ||
-                                          (t.category || '').toLowerCase().includes(q) ||
-                                          cardName.includes(q);
-                            if (!match) return false;
-                        }
-                        return true;
-                    }).sort((a, b) => a.date.localeCompare(b.date));
-                },
-
-                get groupedDailyTransactions() {
-                    const allPeriodMap = {};
-                    this.basePeriodTransactions.forEach(t => {
-                        if (!allPeriodMap[t.date]) allPeriodMap[t.date] = [];
-                        allPeriodMap[t.date].push(t);
-                    });
-                    const allDatesAsc = Object.keys(allPeriodMap).sort();
-                    let running = this.priorAccumulatedBalances.priorProjected;
-                    const endOfDayBalanceByDate = {};
-
-                    allDatesAsc.forEach(date => {
-                        let dayNetAll = 0;
-                        allPeriodMap[date].forEach(t => {
-                            const amt = Number(t.amount) || 0;
-                            if (t.type === 'income') dayNetAll += amt;
-                            else if (t.type === 'expense') dayNetAll -= amt;
-                            else if (t.type === 'transfer') {
-                                if (t.fromAccount === 'Carteira') dayNetAll -= amt;
-                                else if (t.toAccount === 'Carteira') dayNetAll += amt;
-                            }
-                        });
-                        running += dayNetAll;
-                        endOfDayBalanceByDate[date] = running;
-                    });
-
-                    const map = {};
-                    this.monthFilteredTransactions.forEach(t => {
-                        if (!map[t.date]) map[t.date] = [];
-                        map[t.date].push(t);
-                    });
-                    const datesDesc = Object.keys(map).sort((a, b) => b.localeCompare(a));
-
-                    return datesDesc.map(date => {
-                        const items = [...map[date]].reverse();
-                        let dayNet = 0;
-                        items.forEach(t => {
-                            const amt = Number(t.amount) || 0;
-                            if (t.type === 'income') dayNet += amt;
-                            else if (t.type === 'expense') dayNet -= amt;
-                            else if (t.type === 'transfer') {
-                                if (t.fromAccount === 'Carteira') dayNet -= amt;
-                                else if (t.toAccount === 'Carteira') dayNet += amt;
-                            }
-                        });
-                        return {
-                            date,
-                            items,
-                            dayNet,
-                            endOfDayBalance: endOfDayBalanceByDate[date] ?? running
-                        };
-                    });
-                },
-
-                get isAllVisibleSelected() {
-                    const visible = this.monthFilteredTransactions;
-                    return visible.length > 0 && visible.every(t => this.selectedTxIds.includes(t.id));
-                },
-
-                toggleSelectAllVisible() {
-                    const visible = this.monthFilteredTransactions;
-                    if (this.isAllVisibleSelected) {
-                        this.selectedTxIds = [];
-                    } else {
-                        this.selectedTxIds = visible.map(t => t.id);
-                    }
-                },
-
-                toggleTxSelection(id) {
-                    if (this.selectedTxIds.includes(id)) {
-                        this.selectedTxIds = this.selectedTxIds.filter(i => i !== id);
-                    } else {
-                        this.selectedTxIds.push(id);
-                    }
-                },
-
-                bulkUpdateStatus(status) {
-                    this.transactions.forEach(t => {
-                        if (this.selectedTxIds.includes(t.id)) t.status = status;
-                    });
-                    this.selectedTxIds = [];
-                    this.saveAll();
-                },
-
-                promptBulkDelete() {
-                    this.deleteModal = {
-                        open: true,
-                        title: 'Excluir Lançamentos',
-                        message: `Deseja excluir os ${this.selectedTxIds.length} lançamentos selecionados?`,
-                        hasSeries: false,
-                        targetTx: null,
-                        isBulk: true
-                    };
-                },
-
-                get expenseBreakdown() {
-                    const map = {};
-                    let total = 0;
-                    this.basePeriodTransactions.filter(t => t.type === 'expense').forEach(t => {
-                        const amt = Number(t.amount) || 0;
-                        total += amt;
-                        map[t.category] = (map[t.category] || 0) + amt;
-                    });
-                    return Object.entries(map).map(([name, val]) => ({
-                        name,
-                        total: val,
-                        percent: total > 0 ? Math.round((val / total) * 100) : 0,
-                        color: this.getCategoryMeta(name).color
-                    })).sort((a, b) => b.total - a.total);
-                },
-
-                get incomeBreakdown() {
-                    const map = {};
-                    let total = 0;
-                    this.basePeriodTransactions.filter(t => t.type === 'income').forEach(t => {
-                        const amt = Number(t.amount) || 0;
-                        total += amt;
-                        map[t.category] = (map[t.category] || 0) + amt;
-                    });
-                    return Object.entries(map).map(([name, val]) => ({
-                        name,
-                        total: val,
-                        percent: total > 0 ? Math.round((val / total) * 100) : 0,
-                        color: this.getCategoryMeta(name).color
-                    })).sort((a, b) => b.total - a.total);
-                },
-
-                get dueAlerts() {
-                    const todayStr = new Date().toISOString().slice(0, 10);
-                    const in3 = new Date();
-                    in3.setDate(in3.getDate() + 3);
-                    const in3Str = in3.toISOString().slice(0, 10);
-
-                    const overdue = [], today = [], upcoming = [];
-                    this.transactions.filter(t => t.status !== 'completed' && t.type === 'expense').forEach(t => {
-                        if (t.date < todayStr) overdue.push(t);
-                        else if (t.date === todayStr) today.push(t);
-                        else if (t.date <= in3Str) upcoming.push(t);
-                    });
-                    const sum = arr => arr.reduce((a, b) => a + (Number(b.amount) || 0), 0);
-                    return {
-                        overdue, overdueTotal: sum(overdue),
-                        today, todayTotal: sum(today),
-                        upcoming, upcomingTotal: sum(upcoming)
-                    };
-                },
-
-                openDueModal(kind) {
-                    const titles = { overdue: 'Lançamentos Atrasados', today: 'Vencendo Hoje', upcoming: 'Próximos 3 Dias' };
-                    this.dueModal = { open: true, title: titles[kind], items: [...this.dueAlerts[kind]] };
-                },
-
-                get filteredCardsSummary() {
-                    const prefix = this.isAnnualView
-                        ? `${this.selectedYear}-`
-                        : `${this.selectedYear}-${String(this.selectedMonth + 1).padStart(2, '0')}`;
-                    const startBound = this.isAnnualView ? `${this.selectedYear}-01-01` : `${prefix}-01`;
-                    const endBound = this.isAnnualView ? `${this.selectedYear}-12-31` : `${prefix}-31`;
-                    return this.cards.filter(c => this.selectedOwner === 'Todos' || c.owner === this.selectedOwner || c.owner === 'Casa').map(c => {
-                        const periodItems = this.transactions.filter(t => t.cardId === c.id && t.date && t.date.startsWith(prefix));
-                        const periodInvoice = periodItems.reduce((a, b) => a + (Number(b.amount) || 0), 0);
-                        const unpaidItems = periodItems.filter(t => t.status !== 'completed');
-                        const paidItems = periodItems.filter(t => t.status === 'completed');
-                        const unpaidPeriodAmount = unpaidItems.reduce((a, b) => a + (Number(b.amount) || 0), 0);
-                        const paidPeriodAmount = paidItems.reduce((a, b) => a + (Number(b.amount) || 0), 0);
-                        // Parcelas travam limite futuro; recorrências de cartão comprometem apenas o período vigente
-                        const futureCommitted = this.transactions.filter(t => {
-                            if (t.cardId !== c.id || t.status === 'completed' || !t.date || t.date < startBound) return false;
-                            if (t.isCardRecurring && t.date > endBound) return false;
-                            return true;
-                        }).reduce((a, b) => a + (Number(b.amount) || 0), 0);
-                        const limit = Number(c.limit) || 0;
-                        const projectedAvailable = Math.max(0, limit - futureCommitted);
-                        const usagePercent = limit > 0 ? Math.round((futureCommitted / limit) * 100) : 0;
-                        return {
-                            ...c,
-                            periodInvoice,
-                            unpaidPeriodAmount,
-                            paidPeriodAmount,
-                            paidPeriodCount: paidItems.length,
-                            periodCount: periodItems.length,
-                            projectedAvailable,
-                            usagePercent
-                        };
-                    });
-                },
-
-                openCardModal(card = null) {
-                    if (card) {
-                        this.cardForm = { ...card };
-                    } else {
-                        this.cardForm = { id: '', name: '', bank: 'nubank', owner: 'Paulo', limit: 0, closingDay: 3, dueDay: 10 };
-                    }
-                    this.cardModalOpen = true;
-                },
-
-                saveCard() {
-                    if (!this.cardForm.name) return;
-                    if (this.cardForm.id) {
-                        const idx = this.cards.findIndex(c => c.id === this.cardForm.id);
-                        if (idx >= 0) this.cards[idx] = { ...this.cardForm };
-                    } else {
-                        this.cards.push({ ...this.cardForm, id: 'card_' + Date.now() });
-                    }
-                    this.cardModalOpen = false;
-                    this.saveAll();
-                },
-
-                deleteCard(id) {
-                    this.cards = this.cards.filter(c => c.id !== id);
-                    this.saveAll();
-                },
-
-                openPayInvoiceModal(card) {
-                    const prefix = `${this.selectedYear}-${String(this.selectedMonth + 1).padStart(2, '0')}`;
-                    const unpaid = this.transactions.filter(t => t.cardId === card.id && t.status !== 'completed' && t.date && t.date.startsWith(prefix));
-                    if (unpaid.length === 0) return;
-                    const dueDay = String(card.dueDay || 10).padStart(2, '0');
-                    const defaultDueDate = `${prefix}-${dueDay}`;
-                    const today = new Date().toISOString().slice(0, 10);
-                    const total = unpaid.reduce((a, b) => a + (Number(b.amount) || 0), 0);
-                    this.payInvoiceModal = {
-                        open: true,
-                        card,
-                        amount: total,
-                        count: unpaid.length,
-                        dueDate: defaultDueDate,
-                        paymentDate: today,
-                        moveItemsToPaymentDate: true
-                    };
-                },
-
-                confirmPayCardInvoice() {
-                    const card = this.payInvoiceModal.card;
-                    if (!card) return;
-                    const prefix = `${this.selectedYear}-${String(this.selectedMonth + 1).padStart(2, '0')}`;
-                    const payDate = this.payInvoiceModal.paymentDate || new Date().toISOString().slice(0, 10);
-                    const moveDate = Boolean(this.payInvoiceModal.moveItemsToPaymentDate);
-
-                    this.transactions.forEach(t => {
-                        if (t.cardId === card.id && t.status !== 'completed' && t.date && t.date.startsWith(prefix)) {
-                            t.status = 'completed';
-                            if (moveDate && payDate && t.date !== payDate) {
-                                if (!t.originalDueDate) t.originalDueDate = t.date;
-                                t.date = payDate;
-                            }
-                        }
-                    });
-                    this.payInvoiceModal.open = false;
-                    this.saveAll();
-                },
-
-                reopenCardInvoice(card) {
-                    const prefix = `${this.selectedYear}-${String(this.selectedMonth + 1).padStart(2, '0')}`;
-                    const dueDay = String(card.dueDay || 10).padStart(2, '0');
-                    const fallbackDueDate = `${prefix}-${dueDay}`;
-                    let changed = false;
-
-                    this.transactions.forEach(t => {
-                        if (t.cardId === card.id && t.status === 'completed') {
-                            const matchesCurrentPeriod = t.date && t.date.startsWith(prefix);
-                            const matchesOriginalPeriod = t.originalDueDate && t.originalDueDate.startsWith(prefix);
-                            if (matchesCurrentPeriod || matchesOriginalPeriod) {
-                                t.status = 'pending';
-                                if (t.originalDueDate) {
-                                    t.date = t.originalDueDate;
-                                    delete t.originalDueDate;
-                                } else if (!matchesCurrentPeriod) {
-                                    t.date = fallbackDueDate;
-                                }
-                                changed = true;
-                            }
-                        }
-                    });
-                    if (changed) this.saveAll();
-                },
-
-                get savingsAccountsWithBalance() {
-                    return this.savingsAccounts.map(acc => {
-                        let bal = Number(acc.initialBalance) || 0;
-                        this.transactions.filter(t => t.type === 'transfer' && t.status === 'completed').forEach(t => {
-                            const amt = Number(t.amount) || 0;
-                            if (t.toAccount === acc.id) bal += amt;
-                            if (t.fromAccount === acc.id) bal -= amt;
-                        });
-                        const yields = (acc.yieldHistory || []).reduce((a, b) => a + (Number(b.diff) || 0), 0);
-                        return { ...acc, currentBalance: bal + yields };
-                    });
-                },
-
-                openAccountModal() {
-                    this.accountForm = { name: '', bank: 'nubank', owner: 'Casa', initialBalance: 0, goal: 0 };
-                    this.accountModalOpen = true;
-                },
-
-                saveAccount() {
-                    if (!this.accountForm.name) return;
-                    this.savingsAccounts.push({ ...this.accountForm, id: 'acc_' + Date.now(), yieldHistory: [] });
-                    this.accountModalOpen = false;
-                    this.saveAll();
-                },
-
-                deleteAccount(id) {
-                    this.savingsAccounts = this.savingsAccounts.filter(a => a.id !== id);
-                    this.saveAll();
-                },
-
-                openQuickTransfer(acc, dir) {
-                    this.openNewModal('transfer');
-                    this.form.description = dir === 'deposit' ? `Guardar em ${acc.name}` : `Resgate de ${acc.name}`;
-                    this.form.fromAccount = dir === 'deposit' ? 'Carteira' : acc.id;
-                    this.form.toAccount = dir === 'deposit' ? acc.id : 'Carteira';
-                },
-
-                openYieldModal(acc) {
-                    this.yieldModal = {
-                        open: true,
-                        mode: 'balance',
-                        account: acc,
-                        currentBalance: acc.currentBalance,
-                        newBalance: acc.currentBalance,
-                        yieldAmount: 0
-                    };
-                },
-
-                applyYieldUpdate() {
-                    const acc = this.savingsAccounts.find(a => a.id === this.yieldModal.account.id);
-                    if (!acc) return;
-                    const diff = this.yieldModal.mode === 'direct'
-                        ? (Number(this.yieldModal.yieldAmount) || 0)
-                        : (Number(this.yieldModal.newBalance) - Number(this.yieldModal.currentBalance));
-                    if (!acc.yieldHistory) acc.yieldHistory = [];
-                    acc.yieldHistory.unshift({ date: new Date().toISOString().slice(0, 10), diff: Math.round(diff * 100) / 100 });
-                    this.yieldModal.open = false;
-                    this.saveAll();
-                },
-
-                get globalBudgetPercent() {
-                    if (!this.globalBudgetLimit || this.globalBudgetLimit <= 0) return 0;
-                    return Math.round((this.metrics.totalDespesas / this.globalBudgetLimit) * 100);
-                },
-
-                // ==================== ETAPA 1: SALDO REALMENTE LIVRE (COMPROMETIMENTO DE RENDA) ====================
-                get incomeCommitment() {
-                    const income = this.metrics.totalReceitas;
-                    let committed = 0;
-                    this.basePeriodTransactions.filter(t => t.type === 'expense').forEach(t => {
-                        const amt = Number(t.amount) || 0;
-                        const isCard = Boolean(t.cardId);
-                        const isSeries = Boolean(t.seriesId) || /\(\d+\/\d+\)/.test(t.description || '');
-                        const isFixed = Boolean(t.isFixedExpense) || ['Casa', 'Educação', 'Saúde'].includes(t.category);
-                        if (isCard || isSeries || isFixed) {
-                            committed += amt;
-                        }
-                    });
-
-                    const freeBalance = income - committed;
-                    const committedPercent = income > 0 ? Math.round((committed / income) * 100) : (committed > 0 ? 100 : 0);
-
-                    const now = new Date();
-                    const isCurrentMonth = (this.selectedYear === now.getFullYear() && this.selectedMonth === now.getMonth());
-                    const daysInMonth = new Date(this.selectedYear, this.selectedMonth + 1, 0).getDate();
-                    const remainingDays = isCurrentMonth ? Math.max(1, daysInMonth - now.getDate() + 1) : daysInMonth;
-                    const remainingDaily = freeBalance > 0 ? (freeBalance / remainingDays) : 0;
-
-                    let level = 'ok';
-                    let advice = 'Saúde financeira equilibrada: há boa margem livre para gastos variáveis e reservas.';
-                    if (income <= 0 && committed > 0) {
-                        level = 'danger';
-                        advice = 'Atenção: há despesas fixas/parcelas lançadas neste mês, mas nenhuma receita prevista cadastrada.';
-                    } else if (committedPercent > 80) {
-                        level = 'danger';
-                        advice = `Alerta vermelho: ${committedPercent}% da renda já está engessada antes dos gastos variáveis. Evite novos parcelamentos.`;
-                    } else if (committedPercent > 60) {
-                        level = 'warn';
-                        advice = `Atenção: ${committedPercent}% da renda comprometida. Controle mercado, combustível e lazer com cuidado.`;
-                    }
-
-                    return {
-                        committedAmount: committed,
-                        freeBalance,
-                        committedPercent,
-                        remainingDaily,
-                        level,
-                        advice
-                    };
-                },
-
-                // ==================== ETAPA 2: VELOCIDADE DE CONSUMO (BURN RATE) ====================
-                get monthProgressInfo() {
-                    const now = new Date();
-                    const daysInMonth = new Date(this.selectedYear, this.selectedMonth + 1, 0).getDate();
-                    let refDay = daysInMonth;
-                    if (this.selectedYear === now.getFullYear() && this.selectedMonth === now.getMonth()) {
-                        refDay = now.getDate();
-                    } else if (
-                        this.selectedYear > now.getFullYear() ||
-                        (this.selectedYear === now.getFullYear() && this.selectedMonth > now.getMonth())
-                    ) {
-                        refDay = 1;
-                    }
-                    const monthPercent = Math.max(1, Math.round((refDay / daysInMonth) * 100));
-                    const remainingDays = Math.max(1, daysInMonth - refDay + 1);
-                    return { refDay, daysInMonth, monthPercent, remainingDays };
-                },
-
-                get burnRateCategories() {
-                    const prog = this.monthProgressInfo;
-                    return this.categoryBudgetsStatus.map(b => {
-                        const spentPercent = b.percent;
-                        const remaining = b.limit - b.spent;
-                        const dailyAllowance = remaining > 0 ? (remaining / prog.remainingDays) : 0;
-                        let status = 'ok';
-                        if (spentPercent > 100) status = 'over';
-                        else if (spentPercent > prog.monthPercent + 12) status = 'fast';
-                        else if (spentPercent > prog.monthPercent) status = 'watch';
-                        return {
-                            ...b,
-                            spentPercent,
-                            remaining,
-                            dailyAllowance,
-                            status
-                        };
-                    }).sort((a, b) => (b.spentPercent - prog.monthPercent) - (a.spentPercent - prog.monthPercent));
-                },
-
-                parseAmountPreview(rawInput) {
-                    const raw = String(rawInput || '').replace(/,/g, '.').replace(/[^0-9+\-*/().]/g, '');
-                    if (!raw) return 0;
-                    try {
-                        const val = Function('"use strict";return (' + raw + ')')();
-                        if (isFinite(val) && val > 0) return Math.round(val * 100) / 100;
-                    } catch (e) {}
-                    const f = parseFloat(raw);
-                    return isFinite(f) && f > 0 ? f : 0;
-                },
-
-                get liveLaunchBurnAlert() {
-                    if (this.form.type !== 'expense' || !this.form.category) return null;
-                    const limit = Number(this.categoryBudgets[this.form.category] || 0);
-                    if (!limit || limit <= 0) return null;
-
-                    const inputVal = this.parseAmountPreview(this.form.amountExpr);
-                    if (inputVal <= 0) return null;
-
-                    const installments = (this.form.isCreditCard && Number(this.form.installments) > 1)
-                        ? Number(this.form.installments)
-                        : 1;
-                    const monthlyImpact = Math.round((inputVal / installments) * 100) / 100;
-
-                    const dateStr = this.form.date || new Date().toISOString().slice(0, 10);
-                    const [ty, tm, td] = dateStr.split('-').map(Number);
-                    let targetYear = ty;
-                    let targetMonthIdx = tm - 1;
-
-                    if (this.form.isCreditCard && this.form.cardId) {
-                        const card = this.cards.find(c => c.id === this.form.cardId);
-                        if (card && td > Number(card.closingDay)) {
-                            const nextDt = new Date(ty, tm, 1);
-                            targetYear = nextDt.getFullYear();
-                            targetMonthIdx = nextDt.getMonth();
-                        }
-                    }
-
-                    const prefix = `${targetYear}-${String(targetMonthIdx + 1).padStart(2, '0')}`;
-                    let currentSpent = this.transactions
-                        .filter(t => t.type === 'expense' && t.category === this.form.category && t.date && t.date.startsWith(prefix))
-                        .filter(t => !this.editingTx || t.id !== this.editingTx.id)
-                        .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-
-                    const projectedSpent = currentSpent + monthlyImpact;
-                    const projectedPercent = Math.round((projectedSpent / limit) * 100);
-                    const remainingAfter = limit - projectedSpent;
-
-                    const now = new Date();
-                    const daysInMonth = new Date(targetYear, targetMonthIdx + 1, 0).getDate();
-                    let refDay = daysInMonth;
-                    if (targetYear === now.getFullYear() && targetMonthIdx === now.getMonth()) {
-                        refDay = now.getDate();
-                    } else if (targetYear > now.getFullYear() || (targetYear === now.getFullYear() && targetMonthIdx > now.getMonth())) {
-                        refDay = 1;
-                    }
-                    const expectedPercent = Math.max(1, Math.round((refDay / daysInMonth) * 100));
-                    const remainingDays = Math.max(1, daysInMonth - refDay + 1);
-                    const dailyAfter = remainingAfter > 0 ? (remainingAfter / remainingDays) : 0;
-
-                    let level = 'ok';
-                    let headline = `Dentro do ritmo: ${this.form.category} irá para ${projectedPercent}% da meta (dia ${refDay}/${daysInMonth}).`;
-                    if (projectedPercent > 100) {
-                        level = 'danger';
-                        headline = `Estouro de meta: ${this.form.category} chegará a ${projectedPercent}% (${this.formatCurrency(Math.abs(remainingAfter))} acima do teto)!`;
-                    } else if (projectedPercent > expectedPercent + 12) {
-                        level = 'danger';
-                        headline = `Ritmo muito acelerado: ${this.form.category} vai para ${projectedPercent}% já no dia ${refDay} (ideal ≤ ${expectedPercent}%).`;
-                    } else if (projectedPercent > expectedPercent) {
-                        level = 'warn';
-                        headline = `Atenção ao ritmo: ${this.form.category} vai para ${projectedPercent}% no dia ${refDay} (ideal ≤ ${expectedPercent}%).`;
-                    }
-
-                    const parcelNote = installments > 1 ? ` (parcela de ${this.formatCurrency(monthlyImpact)}/mês)` : '';
-                    const detail = remainingAfter > 0
-                        ? `Total acumulado: ${this.formatCurrency(projectedSpent)} de ${this.formatCurrency(limit)}${parcelNote}. Sobrarão ${this.formatCurrency(remainingAfter)} (${this.formatCurrency(dailyAfter)}/dia nos próximos ${remainingDays} dias).`
-                        : `Total acumulado: ${this.formatCurrency(projectedSpent)} de ${this.formatCurrency(limit)}${parcelNote}. Orçamento da categoria esgotado neste mês.`;
-
-                    return { level, headline, detail };
-                },
-
-                saveGlobalBudget() {
-                    this.globalBudgetLimit = Number(this.globalBudgetInput) || 0;
-                    this.saveAll();
-                },
-
-                saveCategoryBudget() {
-                    if (!this.newBudgetCat || !this.newBudgetLimit) return;
-                    this.categoryBudgets[this.newBudgetCat] = Number(this.newBudgetLimit);
-                    this.newBudgetCat = '';
-                    this.newBudgetLimit = '';
-                    this.saveAll();
-                },
-
-                removeCategoryBudget(cat) {
-                    delete this.categoryBudgets[cat];
-                    this.saveAll();
-                },
-
-                get categoryBudgetsStatus() {
-                    return Object.entries(this.categoryBudgets).map(([category, limit]) => {
-                        const spent = this.basePeriodTransactions
-                            .filter(t => t.type === 'expense' && t.category === category)
-                            .reduce((a, b) => a + (Number(b.amount) || 0), 0);
-                        return { category, limit, spent, percent: limit > 0 ? Math.round((spent / limit) * 100) : 0 };
-                    });
-                },
-
-                resetSimulator() {
-                    this.simScenario = { mode: 'expense', label: '', amount: 0, installments: 1, startOffset: 0 };
-                },
-
-                get sixMonthForecast() {
-                    const baseYear = this.selectedYear;
-                    const baseMonth = this.selectedMonth;
-                    const startCutoff = `${baseYear}-${String(baseMonth + 1).padStart(2, '0')}-01`;
-
-                    let runningBase = 0;
-                    this.transactions.forEach(t => {
-                        if (!t.date || t.date >= startCutoff) return;
-                        if (this.selectedOwner !== 'Todos' && t.owner !== this.selectedOwner && t.owner !== 'Casa') return;
-                        const amt = Number(t.amount) || 0;
-                        if (t.type === 'income') runningBase += amt;
-                        else if (t.type === 'expense') runningBase -= amt;
-                        else if (t.type === 'transfer') {
-                            if (t.fromAccount === 'Carteira') runningBase -= amt;
-                            else if (t.toAccount === 'Carteira') runningBase += amt;
-                        }
-                    });
-
-                    // Média de receitas cadastradas para projetar meses futuros sem lançamento manual ainda
-                    const currentMonthPrefix = `${baseYear}-${String(baseMonth + 1).padStart(2, '0')}`;
-                    const currentIncome = this.transactions
-                        .filter(t => t.type === 'income' && t.date && t.date.startsWith(currentMonthPrefix))
-                        .filter(t => this.selectedOwner === 'Todos' || t.owner === this.selectedOwner || t.owner === 'Casa')
-                        .reduce((a, t) => a + (Number(t.amount) || 0), 0);
-
-                    const simAmt = Math.max(0, Number(this.simScenario.amount) || 0);
-                    const simParcels = this.simScenario.mode === 'expense'
-                        ? Math.max(1, Math.min(24, Number(this.simScenario.installments) || 1))
-                        : 6;
-                    const simMonthly = this.simScenario.mode === 'expense'
-                        ? (simParcels > 0 ? Math.round((simAmt / simParcels) * 100) / 100 : 0)
-                        : simAmt;
-                    const startOff = Math.max(0, Math.min(5, Number(this.simScenario.startOffset) || 0));
-
-                    let runningSim = runningBase;
-                    const months = [];
-
-                    for (let offset = 0; offset < 6; offset++) {
-                        const dt = new Date(baseYear, baseMonth + offset, 1);
-                        const y = dt.getFullYear();
-                        const mIdx = dt.getMonth();
-                        const prefix = `${y}-${String(mIdx + 1).padStart(2, '0')}`;
-
-                        let inc = 0, exp = 0, trans = 0;
-                        this.transactions.forEach(t => {
-                            if (!t.date || !t.date.startsWith(prefix)) return;
-                            if (this.selectedOwner !== 'Todos' && t.owner !== this.selectedOwner && t.owner !== 'Casa') return;
-                            const amt = Number(t.amount) || 0;
-                            if (t.type === 'income') inc += amt;
-                            else if (t.type === 'expense') exp += amt;
-                            else if (t.type === 'transfer') {
-                                if (t.fromAccount === 'Carteira') trans -= amt;
-                                else if (t.toAccount === 'Carteira') trans += amt;
-                            }
-                        });
-
-                        // Se mês futuro ainda não tem receita lançada, usa a receita base do mês atual como referência
-                        const projectedIncome = (offset > 0 && inc === 0) ? currentIncome : inc;
-
-                        let simDelta = 0;
-                        if (simAmt > 0 && offset >= startOff && offset < startOff + simParcels) {
-                            simDelta = this.simScenario.mode === 'expense' ? -simMonthly : simMonthly;
-                        }
-
-                        runningBase += (projectedIncome - exp + trans);
-                        runningSim += (projectedIncome - exp + trans + simDelta);
-
-                        months.push({
-                            offset,
-                            year: y,
-                            monthIdx: mIdx,
-                            label: `${this.monthShortNames[mIdx]}/${y}`,
-                            income: projectedIncome,
-                            expense: exp,
-                            baseBalance: runningBase,
-                            simDelta,
-                            simBalance: runningSim
-                        });
-                    }
-
-                    const endBaseBalance = months[months.length - 1]?.baseBalance || 0;
-                    const endSimBalance = months[months.length - 1]?.simBalance || 0;
-                    const parcelReliefTotal = Math.max(0, (months[0]?.expense || 0) - (months[months.length - 1]?.expense || 0));
-                    const totalCardFuture = this.transactions
-                        .filter(t => t.cardId && t.type === 'expense' && t.date >= startCutoff)
-                        .filter(t => this.selectedOwner === 'Todos' || t.owner === this.selectedOwner || t.owner === 'Casa')
-                        .reduce((a, t) => a + (Number(t.amount) || 0), 0);
-                    const lowestMonth = months.reduce((min, cur) => cur.simBalance < min.simBalance ? cur : min, months[0]);
-
-                    let simVerdict = { level: 'ok', title: '', detail: '' };
-                    if (simAmt > 0) {
-                        const negativeMonths = months.filter(m => m.simBalance < 0);
-                        const nameTxt = this.simScenario.label.trim() ? `"${this.simScenario.label.trim()}"` : 'esta simulação';
-                        if (this.simScenario.mode === 'expense') {
-                            if (negativeMonths.length > 0) {
-                                simVerdict = {
-                                    level: 'danger',
-                                    title: `Cuidado: ${nameTxt} deixa o caixa negativo em ${negativeMonths.length} mês(es)!`,
-                                    detail: `Impacto de ${this.formatCurrency(simMonthly)}/mês (${simParcels}x). O pior momento será em ${lowestMonth.label} (${this.formatCurrency(lowestMonth.simBalance)}). Considere aumentar o parcelamento ou aguardar o alívio de parcelas.`
-                                };
-                            } else if (lowestMonth.simBalance < 500) {
-                                simVerdict = {
-                                    level: 'warn',
-                                    title: `Atenção: ${nameTxt} cabe no orçamento, mas deixa margem apertada.`,
-                                    detail: `Impacto de ${this.formatCurrency(simMonthly)}/mês (${simParcels}x). O menor saldo projetado será ${this.formatCurrency(lowestMonth.simBalance)} em ${lowestMonth.label}.`
-                                };
-                            } else {
-                                simVerdict = {
-                                    level: 'ok',
-                                    title: `Aprovado: ${nameTxt} cabe com folga nos próximos 6 meses!`,
-                                    detail: `Parcela de ${this.formatCurrency(simMonthly)}/mês (${simParcels}x). Mesmo no mês mais apertado (${lowestMonth.label}), seu saldo projetado fica em ${this.formatCurrency(lowestMonth.simBalance)}.`
-                                };
-                            }
-                        } else {
-                            simVerdict = {
-                                level: 'ok',
-                                title: `Ganho acumulado de +${this.formatCurrency(endSimBalance - endBaseBalance)} em 6 meses!`,
-                                detail: `Com +${this.formatCurrency(simMonthly)}/mês a partir de ${months[startOff].label}, seu saldo final salta de ${this.formatCurrency(endBaseBalance)} para ${this.formatCurrency(endSimBalance)}.`
-                            };
-                        }
-                    }
-
-                    return {
-                        months,
-                        endBaseBalance,
-                        endSimBalance,
-                        simDiffTotal: endSimBalance - endBaseBalance,
-                        parcelReliefTotal,
-                        totalCardFuture,
-                        lowestMonth,
-                        simVerdict
-                    };
-                },
-
-                get annualSummaryRows() {
-                    return this.monthShortNames.map((label, idx) => {
-                        const prefix = `${this.selectedYear}-${String(idx + 1).padStart(2, '0')}`;
-                        let income = 0, expense = 0;
-                        this.transactions.filter(t => t.date && t.date.startsWith(prefix)).forEach(t => {
-                            if (t.type === 'income') income += Number(t.amount) || 0;
-                            if (t.type === 'expense') expense += Number(t.amount) || 0;
-                        });
-                        return { monthIdx: idx, label: `${label}/${this.selectedYear}`, income, expense, balance: income - expense };
-                    });
-                },
-
-                get allCategoriesDetailed() {
-                    const map = {};
-                    this.defaultCategories.forEach(c => map[c.name] = { ...c });
-                    this.customCategories.forEach(c => map[c.name] = { ...c });
-                    this.transactions.forEach(t => {
-                        if (t.category && !map[t.category]) {
-                            map[t.category] = { name: t.category, color: '#8b5cf6', icon: 'fa-tag' };
-                        }
-                    });
-                    return Object.values(map).sort((a, b) => a.name.localeCompare(b.name));
-                },
-
-                get allCategoryNames() {
-                    return this.allCategoriesDetailed.map(c => c.name);
-                },
-
-                getCategoryMeta(name) {
-                    return this.allCategoriesDetailed.find(c => c.name === name) || { name, color: '#8b5cf6', icon: 'fa-tag' };
-                },
-
-                openCategoryModal(cat = null) {
-                    if (cat) {
-                        this.categoryModal = { open: true, originalName: cat.name, name: cat.name, color: cat.color, icon: cat.icon };
-                    } else {
-                        this.categoryModal = { open: true, originalName: '', name: '', color: '#8b5cf6', icon: 'fa-tag' };
-                    }
-                },
-
-                saveCategory() {
-                    const name = this.categoryModal.name.trim();
-                    if (!name) return;
-                    if (this.categoryModal.originalName && this.categoryModal.originalName !== name) {
-                        this.transactions.forEach(t => {
-                            if (t.category === this.categoryModal.originalName) t.category = name;
-                        });
-                    }
-                    this.customCategories = this.customCategories.filter(c => c.name !== name && c.name !== this.categoryModal.originalName);
-                    this.customCategories.push({ name, color: this.categoryModal.color, icon: this.categoryModal.icon });
-                    this.categoryModal.open = false;
-                    this.saveAll();
-                },
-
-                openNewModal(type = 'expense') {
-                    this.editingTx = null;
-                    this.editScope = 'single';
-                    this.showCalcPad = false;
-                    const today = new Date().toISOString().slice(0, 10);
-                    this.form = {
-                        type,
-                        amountExpr: '',
-                        description: '',
-                        date: today,
-                        category: type === 'income' ? 'Salário' : 'Alimentação',
-                        owner: this.selectedOwner !== 'Todos' ? this.selectedOwner : 'Casa',
-                        status: 'completed',
-                        isFixedExpense: false,
-                        isCreditCard: false,
-                        cardMode: 'installment',
-                        cardId: this.cards[0]?.id || '',
-                        installments: 1,
-                        fromAccount: 'Carteira',
-                        toAccount: this.savingsAccounts[0]?.id || '',
-                        recurrence: 'none',
-                        repeatCount: 2
-                    };
-                    this.isModalOpen = true;
-                    this.$nextTick(() => this.$refs.amountInput?.focus());
-                },
-
-                openEditModal(tx) {
-                    this.editingTx = tx;
-                    this.editScope = 'single';
-                    this.showCalcPad = false;
-                    this.form = {
-                        type: tx.type,
-                        amountExpr: String(tx.amount),
-                        description: tx.description,
-                        date: tx.date,
-                        category: tx.category,
-                        owner: tx.owner || 'Casa',
-                        status: tx.status,
-                        isFixedExpense: Boolean(tx.isFixedExpense),
-                        isCreditCard: Boolean(tx.cardId),
-                        cardMode: tx.isCardRecurring ? 'recurring' : 'installment',
-                        cardId: tx.cardId || '',
-                        installments: 1,
-                        fromAccount: tx.fromAccount || 'Carteira',
-                        toAccount: tx.toAccount || '',
-                        recurrence: 'none',
-                        repeatCount: 1
-                    };
-                    this.isModalOpen = true;
-                },
-
-                evaluateAmountExpr() {
-                    const raw = String(this.form.amountExpr || '').replace(/,/g, '.').replace(/[^0-9+\-*/().]/g, '');
-                    if (!raw) return 0;
-                    try {
-                        const val = Function('"use strict";return (' + raw + ')')();
-                        if (isFinite(val)) {
-                            const rounded = Math.round(val * 100) / 100;
-                            this.form.amountExpr = String(rounded);
-                            return rounded;
-                        }
-                    } catch (e) {}
-                    return parseFloat(raw) || 0;
-                },
-
-                saveAsFavorite() {
-                    if (!this.form.description.trim()) return;
-                    this.quickFavorites.push({
-                        id: 'fav_' + Date.now(),
-                        type: this.form.type,
-                        description: this.form.description.trim(),
-                        category: this.form.category,
-                        owner: this.form.owner,
-                        cardId: this.form.isCreditCard ? this.form.cardId : ''
-                    });
-                    this.saveAll();
-                },
-
-                applyFavorite(fav) {
-                    this.form.type = fav.type;
-                    this.form.description = fav.description;
-                    this.form.category = fav.category;
-                    this.form.owner = fav.owner;
-                    this.form.isCreditCard = Boolean(fav.cardId);
-                    this.form.cardId = fav.cardId || '';
-                    this.$nextTick(() => this.$refs.amountInput?.focus());
-                },
-
-                saveTransaction() {
-                    const amount = this.evaluateAmountExpr();
-                    if (!amount || !this.form.description.trim() || !this.form.date) return;
-
-                    if (this.editingTx) {
-                        const targets = this.transactions.filter(t => {
-                            if (this.editScope === 'single' || !this.editingTx.seriesId) return t.id === this.editingTx.id;
-                            if (this.editScope === 'future') return t.seriesId === this.editingTx.seriesId && t.date >= this.editingTx.date;
-                            return t.seriesId === this.editingTx.seriesId;
-                        });
-                        targets.forEach(t => {
-                            t.type = this.form.type;
-                            t.amount = amount;
-                            t.category = this.form.category;
-                            t.owner = this.form.owner;
-                            t.status = this.form.status;
-                            t.isFixedExpense = Boolean(this.form.isFixedExpense);
-                            if (this.editScope === 'single') {
-                                t.description = this.form.description.trim();
-                                t.date = this.form.date;
-                            }
-                        });
-                    } else if (this.form.type === 'expense' && this.form.isCreditCard && this.form.cardId) {
-                        const card = this.cards.find(c => c.id === this.form.cardId);
-                        const n = Math.max(1, Number(this.form.installments) || 1);
-                        const isRecurring = this.form.cardMode === 'recurring';
-                        const partVal = isRecurring ? amount : (Math.round((amount / n) * 100) / 100);
-                        const seriesId = n > 1 ? 'ser_' + Date.now() : null;
-                        const [y, m, d] = this.form.date.split('-').map(Number);
-                        let startMonthOffset = (card && d > Number(card.closingDay)) ? 1 : 0;
-                        const dueDay = String(card?.dueDay || 10).padStart(2, '0');
-
-                        for (let i = 0; i < n; i++) {
-                            const dt = new Date(y, m - 1 + startMonthOffset + i, 1);
-                            const dueDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dueDay}`;
-                            this.transactions.push({
-                                id: 'tx_' + Date.now() + '_' + i,
-                                seriesId,
-                                type: 'expense',
-                                amount: partVal,
-                                description: n > 1 ? `${this.form.description.trim()} (${i + 1}/${n})` : this.form.description.trim(),
-                                date: dueDate,
-                                category: this.form.category,
-                                owner: this.form.owner,
-                                status: 'pending',
-                                cardId: card.id,
-                                isCardRecurring: isRecurring
-                            });
-                        }
-                    } else {
-                        const count = this.form.recurrence !== 'none' ? Math.max(2, Number(this.form.repeatCount) || 2) : 1;
-                        const seriesId = count > 1 ? 'ser_' + Date.now() : null;
-                        const [y, m, d] = this.form.date.split('-').map(Number);
-
-                        for (let i = 0; i < count; i++) {
-                            let dt = new Date(y, m - 1, d);
-                            if (this.form.recurrence === 'monthly') dt = new Date(y, m - 1 + i, d);
-                            else if (this.form.recurrence === 'weekly') dt.setDate(dt.getDate() + i * 7);
-                            else if (this.form.recurrence === 'daily') dt.setDate(dt.getDate() + i);
-
-                            const dateStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-                            this.transactions.push({
-                                id: 'tx_' + Date.now() + '_' + i,
-                                seriesId,
-                                type: this.form.type,
-                                amount,
-                                description: count > 1 ? `${this.form.description.trim()} (${i + 1}/${count})` : this.form.description.trim(),
-                                date: dateStr,
-                                category: this.form.category,
-                                owner: this.form.owner,
-                                status: i === 0 ? this.form.status : 'pending',
-                                isFixedExpense: Boolean(this.form.isFixedExpense),
-                                fromAccount: this.form.fromAccount,
-                                toAccount: this.form.toAccount
-                            });
-                        }
-                    }
-
-                    this.isModalOpen = false;
-                    this.saveAll();
-                },
-
-                duplicateTx(tx) {
-                    const today = new Date().toISOString().slice(0, 10);
-                    this.transactions.push({
-                        ...tx,
-                        id: 'tx_' + Date.now(),
-                        seriesId: null,
-                        date: today
-                    });
-                    this.isModalOpen = false;
-                    this.saveAll();
-                },
-
-                toggleStatus(tx) {
-                    tx.status = tx.status === 'completed' ? 'pending' : 'completed';
-                    this.saveAll();
-                },
-
-                promptDeleteTx(tx) {
-                    this.deleteModal = {
-                        open: true,
-                        title: 'Excluir Lançamento',
-                        message: `Deseja excluir "${tx.description}"?`,
-                        hasSeries: Boolean(tx.seriesId),
-                        targetTx: tx,
-                        isBulk: false
-                    };
-                },
-
-                executeDelete(scope) {
-                    if (this.deleteModal.isBulk) {
-                        this.transactions = this.transactions.filter(t => !this.selectedTxIds.includes(t.id));
-                        this.selectedTxIds = [];
-                    } else if (this.deleteModal.targetTx) {
-                        const target = this.deleteModal.targetTx;
-                        this.transactions = this.transactions.filter(t => {
-                            if (scope === 'single' || !target.seriesId) return t.id !== target.id;
-                            if (scope === 'future') return !(t.seriesId === target.seriesId && t.date >= target.date);
-                            return t.seriesId !== target.seriesId;
-                        });
-                    }
-                    this.deleteModal.open = false;
-                    this.saveAll();
-                },
-
-                openCardImportModal(card) {
-                    this.cardImportModal = { open: true, card, rawText: '', items: [] };
-                },
-
-                guessCategoryFromDescription(desc) {
-                    const d = (desc || '').toLowerCase();
-                    if (/supermerc|mercado|atacad|assai|carrefour|pao de acucar|padaria|acougue|hortifruti/.test(d)) return 'Alimentação';
-                    if (/ifood|restaurante|lanchonete|pizza|burger|cafe|sorvete|bar |role|rolê/.test(d)) return 'Alimentação';
-                    if (/uber|99app|posto|combustivel|gasolina|etanol|estacionamento|pedagio|sem parar/.test(d)) return 'Transporte';
-                    if (/farmacia|drogaria|droga|hospital|clinica|exame|medico|dentista|unimed/.test(d)) return 'Saúde';
-                    if (/netflix|spotify|amazon prime|disney|hbo|youtube|icloud|google|assinatura/.test(d)) return 'Assinatura';
-                    if (/escola|faculdade|curso|livraria|papelaria|udemy/.test(d)) return 'Educação';
-                    if (/energia|enel|cpfl|agua|sabesp|internet|vivo|claro|tim|aluguel|condominio/.test(d)) return 'Casa';
-                    return 'Compras';
-                },
-
-                parseCardInvoiceText() {
-                    const lines = this.cardImportModal.rawText
-                        .split(/\r?\n/)
-                        .map(l => l.replace(/[\u200B-\u200D\uFEFF]/g, '').trim())
-                        .filter(Boolean);
-                    const parsed = [];
-                    const yr = this.selectedYear;
-                    let pendingDate = null;
-                    let pendingDesc = [];
-
-                    const monthNames = { jan: '01', fev: '02', mar: '03', abr: '04', mai: '05', jun: '06', jul: '07', ago: '08', set: '09', out: '10', nov: '11', dez: '12' };
-
-                    const extractDate = (txt) => {
-                        const m1 = txt.match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?/);
-                        if (m1) return { iso: `${m1[3] || yr}-${m1[2]}-${m1[1]}`, raw: m1[0] };
-                        const m2 = txt.match(/(\d{1,2})\s*(?:de\s*)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\b/i);
-                        if (m2) {
-                            const day = String(m2[1]).padStart(2, '0');
-                            const mon = monthNames[m2[2].toLowerCase()];
-                            return { iso: `${yr}-${mon}-${day}`, raw: m2[0] };
-                        }
-                        return null;
-                    };
-
-                    lines.forEach(line => {
-                        if (/pagamento\s+(de\s+)?fatura|credito\s+em\s+fatura/i.test(line)) return;
-                        const dFound = extractDate(line);
-                        const valMatch = line.match(/(?:R\$\s*)?([\d.]+,\d{2})/);
-
-                        if (dFound && valMatch) {
-                            const amount = parseFloat(valMatch[1].replace(/\./g, '').replace(',', '.'));
-                            if (amount > 0) {
-                                let desc = line.replace(dFound.raw, '').replace(valMatch[0], '').replace(/[—–-]/g, ' ').replace(/\s+/g, ' ').trim();
-                                if (!desc && pendingDesc.length) desc = pendingDesc.join(' ');
-                                if (!desc) desc = 'Compra Cartão';
-                                parsed.push({ selected: true, date: dFound.iso, description: desc, category: this.guessCategoryFromDescription(desc), amount });
-                            }
-                            pendingDate = null;
-                            pendingDesc = [];
-                        } else if (dFound && !valMatch) {
-                            pendingDate = dFound.iso;
-                            const rem = line.replace(dFound.raw, '').replace(/[—–-]/g, ' ').trim();
-                            if (rem) pendingDesc.push(rem);
-                        } else if (!dFound && valMatch) {
-                            const amount = parseFloat(valMatch[1].replace(/\./g, '').replace(',', '.'));
-                            const rem = line.replace(valMatch[0], '').replace(/[—–-]/g, ' ').trim();
-                            if (rem) pendingDesc.push(rem);
-                            if (amount > 0 && (pendingDate || pendingDesc.length > 0)) {
-                                const desc = pendingDesc.join(' ').trim() || 'Compra Cartão';
-                                const fallbackDate = pendingDate || `${this.selectedYear}-${String(this.selectedMonth + 1).padStart(2, '0')}-01`;
-                                parsed.push({ selected: true, date: fallbackDate, description: desc, category: this.guessCategoryFromDescription(desc), amount });
-                            }
-                            pendingDate = null;
-                            pendingDesc = [];
-                        } else {
-                            if (pendingDate || line.length > 2) pendingDesc.push(line);
-                        }
-                    });
-                    this.cardImportModal.items = parsed;
-                },
-
-                handleCardInvoiceFile(e) {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const ext = file.name.split('.').pop().toLowerCase();
-                    const reader = new FileReader();
-                    reader.onload = (evt) => {
-                        if (ext === 'ofx' || ext === 'txt') {
-                            const text = String(evt.target.result || '');
-                            if (ext === 'ofx') {
-                                const trns = text.split(/<STMTTRN>/i).slice(1);
-                                const parsed = [];
-                                trns.forEach(block => {
-                                    const dtM = block.match(/<DTPOSTED>(\d{4})(\d{2})(\d{2})/i);
-                                    const amtM = block.match(/<TRNAMT>([-\d.]+)/i);
-                                    const memoM = block.match(/<MEMO>([^<\r\n]+)/i);
-                                    if (dtM && amtM) {
-                                        const amt = Math.abs(parseFloat(amtM[1]));
-                                        const desc = (memoM ? memoM[1] : 'Compra Cartão').trim();
-                                        if (amt > 0 && !/pagamento/i.test(desc)) {
-                                            parsed.push({
-                                                selected: true,
-                                                date: `${dtM[1]}-${dtM[2]}-${dtM[3]}`,
-                                                description: desc,
-                                                category: this.guessCategoryFromDescription(desc),
-                                                amount: amt
-                                            });
-                                        }
-                                    }
-                                });
-                                this.cardImportModal.items = parsed;
-                            } else {
-                                this.cardImportModal.rawText = text;
-                                this.parseCardInvoiceText();
-                            }
-                        } else if (typeof XLSX !== 'undefined') {
-                            const wb = XLSX.read(evt.target.result, { type: 'binary' });
-                            const ws = wb.Sheets[wb.SheetNames[0]];
-                            const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-                            const parsed = [];
-                            rows.forEach(r => {
-                                const keys = Object.keys(r);
-                                const dateKey = keys.find(k => /data|date/i.test(k));
-                                const descKey = keys.find(k => /descr|title|estabelecimento|historico|lançamento/i.test(k));
-                                const valKey = keys.find(k => /valor|amount|quantia/i.test(k));
-                                if (!valKey) return;
-                                let rawVal = r[valKey];
-                                let amount = typeof rawVal === 'number'
-                                    ? rawVal
-                                    : parseFloat(String(rawVal).replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.'));
-                                if (!amount || amount <= 0) return;
-                                const desc = String(r[descKey] || 'Compra Cartão').trim();
-                                if (/pagamento\s+(de\s+)?fatura/i.test(desc)) return;
-                                let isoDate = `${this.selectedYear}-${String(this.selectedMonth + 1).padStart(2, '0')}-01`;
-                                const rawDate = String(r[dateKey] || '').trim();
-                                const dm = rawDate.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-                                if (dm) isoDate = `${dm[3]}-${dm[2]}-${dm[1]}`;
-                                else if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) isoDate = rawDate.slice(0, 10);
-                                parsed.push({
-                                    selected: true,
-                                    date: isoDate,
-                                    description: desc,
-                                    category: this.guessCategoryFromDescription(desc),
-                                    amount: Math.round(amount * 100) / 100
-                                });
-                            });
-                            this.cardImportModal.items = parsed;
-                        }
-                    };
-                    if (ext === 'ofx' || ext === 'txt') reader.readAsText(file);
-                    else reader.readAsBinaryString(file);
-                },
-
-                confirmCardInvoiceImport() {
-                    const card = this.cardImportModal.card;
-                    const dueDay = String(card.dueDay || 10).padStart(2, '0');
-                    const dueDate = `${this.selectedYear}-${String(this.selectedMonth + 1).padStart(2, '0')}-${dueDay}`;
-                    this.cardImportModal.items.filter(i => i.selected).forEach((it, idx) => {
-                        this.transactions.push({
-                            id: 'tx_' + Date.now() + '_' + idx,
-                            type: 'expense',
-                            amount: Number(it.amount) || 0,
-                            description: it.description,
-                            date: dueDate,
-                            category: it.category || 'Compras',
-                            owner: card.owner || 'Casa',
-                            status: 'pending',
-                            cardId: card.id
-                        });
-                    });
-                    this.cardImportModal.open = false;
-                    this.saveAll();
-                },
-
-                handleMobillsFile(e) {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (evt) => {
-                        const wb = XLSX.read(evt.target.result, { type: 'binary' });
-                        const items = [];
-                        wb.SheetNames.forEach(sheetName => {
-                            const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName]);
-                            rows.forEach((r, idx) => {
-                                const rawDate = String(r['Data'] || r['date'] || '');
-                                const dm = rawDate.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-                                if (!dm) return;
-                                const rawVal = String(r['Valor'] || '0').replace('R$', '').replace(/\./g, '').replace(',', '.').trim();
-                                const numVal = parseFloat(rawVal);
-                                if (!numVal) return;
-                                items.push({
-                                    id: 'imp_' + Date.now() + '_' + items.length,
-                                    type: numVal < 0 ? 'expense' : 'income',
-                                    amount: Math.abs(numVal),
-                                    description: String(r['Descrição'] || r['Descricao'] || 'Lançamento'),
-                                    date: `${dm[3]}-${dm[2]}-${dm[1]}`,
-                                    category: String(r['Categoria'] || 'Outros'),
-                                    owner: 'Casa',
-                                    status: String(r['Situação'] || '').toLowerCase().includes('pend') ? 'pending' : 'completed'
-                                });
-                            });
-                        });
-                        this.mobillsParsedItems = items;
-                    };
-                    reader.readAsBinaryString(file);
-                },
-
-                confirmMobillsImport() {
-                    if (this.importReplaceAll) {
-                        this.transactions = [...this.mobillsParsedItems];
-                    } else {
-                        this.transactions.push(...this.mobillsParsedItems);
-                    }
-                    this.mobillsParsedItems = [];
-                    this.mobillsImportModalOpen = false;
-                    this.saveAll();
-                },
-
-                exportBackupJSON() {
-                    const dataStr = JSON.stringify({
-                        transactions: this.transactions,
-                        cards: this.cards,
-                        savingsAccounts: this.savingsAccounts,
-                        customCategories: this.customCategories,
-                        globalBudgetLimit: this.globalBudgetLimit,
-                        categoryBudgets: this.categoryBudgets
-                    }, null, 2);
-                    const blob = new Blob([dataStr], { type: 'application/json' });
-                    const a = document.createElement('a');
-                    a.href = URL.createObjectURL(blob);
-                    a.download = `backup-financas-alves-${new Date().toISOString().slice(0, 10)}.json`;
-                    a.click();
-                },
-
-                restoreBackupJSON(e) {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (evt) => {
-                        try {
-                            const data = JSON.parse(evt.target.result);
-                            if (Array.isArray(data.transactions)) this.transactions = data.transactions;
-                            if (Array.isArray(data.cards)) this.cards = data.cards;
-                            if (Array.isArray(data.savingsAccounts)) this.savingsAccounts = data.savingsAccounts;
-                            if (Array.isArray(data.customCategories)) this.customCategories = data.customCategories;
-                            if (data.globalBudgetLimit) this.globalBudgetLimit = data.globalBudgetLimit;
-                            if (data.categoryBudgets) this.categoryBudgets = data.categoryBudgets;
-                            this.saveAll();
-                        } catch (err) {}
-                    };
-                    reader.readAsText(file);
-                },
-
-                getBankInfo(key) {
-                    return this.banksCatalog[key] || this.banksCatalog.outro;
-                },
-
-                getCardName(id) {
-                    return this.cards.find(c => c.id === id)?.name || 'Cartão';
-                },
-
-                formatCurrency(val) {
-                    const num = Number(val) || 0;
-                    return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                },
-
-                formatDateHeader(dateStr) {
-                    const [y, m, d] = dateStr.split('-').map(Number);
-                    const dt = new Date(y, m - 1, d);
-                    const days = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-                    const dayPart = `${days[dt.getDay()]}, ${String(d).padStart(2, '0')}`;
-                    return this.isAnnualView ? `${dayPart}/${String(m).padStart(2, '0')}` : dayPart;
-                },
-               
-                renderCharts() {
-                    if (this.activeTab !== 'dashboard') return;
-                    const expCanvas = document.getElementById('dashExpenseChart');
-                    if (expCanvas) {
-                        if (this.dashExpChart) this.dashExpChart.destroy();
-                        if (this.expenseBreakdown.length > 0) {
-                            this.dashExpChart = new Chart(expCanvas, {
-                                type: 'doughnut',
-                                data: {
-                                    labels: this.expenseBreakdown.map(c => c.name),
-                                    datasets: [{
-                                        data: this.expenseBreakdown.map(c => c.total),
-                                        backgroundColor: this.expenseBreakdown.map(c => c.color),
-                                        borderWidth: 0
-                                    }]
-                                },
-                                options: { cutout: '68%', animation: false, plugins: { legend: { display: false } } }
-                            });
-                        }
-                    }
-
-                    const incCanvas = document.getElementById('dashIncomeChart');
-                    if (incCanvas) {
-                        if (this.dashIncChart) this.dashIncChart.destroy();
-                        if (this.incomeBreakdown.length > 0) {
-                            this.dashIncChart = new Chart(incCanvas, {
-                                type: 'doughnut',
-                                data: {
-                                    labels: this.incomeBreakdown.map(c => c.name),
-                                    datasets: [{
-                                        data: this.incomeBreakdown.map(c => c.total),
-                                        backgroundColor: this.incomeBreakdown.map(c => c.color),
-                                        borderWidth: 0
-                                    }]
-                                },
-                                options: { cutout: '68%', animation: false, plugins: { legend: { display: false } } }
-                            });
-                        }
-                    }
-                }
-            };
-        }
-    </script>
+    <!-- ==================== MÓDULOS JAVASCRIPT DO APLICATIVO ==================== -->
+    <script src="js/auth.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/push.js"></script>
+    <script src="js/sync.js"></script>
+    <script src="js/navegacao.js"></script>
+    <script src="js/transacoes.js"></script>
+    <script src="js/cartoes.js"></script>
+    <script src="js/contas.js"></script>
+    <script src="js/planejamento-previsoes.js"></script>
+    <script src="js/casal-regras.js"></script>
+    <script src="js/importacao-backup.js"></script>
+    <script src="js/utils-graficos.js"></script>
+    <script src="js/main.js"></script>
 </body>
 </html>
